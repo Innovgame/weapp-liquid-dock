@@ -1,0 +1,22 @@
+{
+    "description": "weapp-liquid-dock — iOS 26 Liquid Glass TabBar & Metaball Dock template for WeChat Mini Programs",
+    "projectname": "weapp-liquid-dock",
+    "appid": "touristappid",
+    "compileType": "miniprogram",
+    "miniprogramRoot": "dist/",
+    "setting": {
+        "es6": false,
+        "minified": true,
+        "urlCheck": false,
+        "postcss": false,
+        "enhance": false
+    },
+    "packOptions": {
+        "ignore": [
+            {
+                "type": "suffix",
+                "value": ".map"
+            }
+        ]
+    }
+}

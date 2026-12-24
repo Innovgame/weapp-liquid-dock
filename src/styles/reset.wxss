@@ -1,0 +1,39 @@
+page {
+    margin: 0;
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "SF Pro Text",
+        "SF Pro Display",
+        "PingFang SC",
+        "Helvetica Neue",
+        sans-serif;
+    background: transparent;
+    -webkit-tap-highlight-color: transparent;
+}
+view,
+button,
+input,
+textarea,
+scroll-view,
+picker,
+text {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+button.ld-button {
+    width: auto;
+    margin: 0;
+}
+.ld-button {
+    font: inherit;
+    color: inherit;
+    line-height: inherit;
+    border: 0;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+}
+.ld-button::after {
+    border: 0;
+}

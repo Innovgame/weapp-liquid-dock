@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>快捷记账 `+` 展开动效与液态玻璃视觉重设计 · 逐帧对照原型</title>
+  <style>
+    :root {
+      --p-panel: var(--card, #15171c);
+      --p-surface: var(--secondary, rgba(128, 128, 140, 0.12));
+      --p-border: var(--border, rgba(128, 128, 140, 0.22));
+      --p-text: var(--foreground, #f3f5f8);
+      --p-muted: var(--muted-foreground, #9aa3b2);
+      --p-code-bg: var(--code-background, rgba(128, 128, 140, 0.16));
+      --p-radius: var(--radius, 14px);
+      --accent: #ff6a4d;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif);
+      color: var(--p-text);
+      background: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 728px;
+      margin: 0 auto;
+      padding: 4px 0 12px;
+      display: grid;
+      gap: 12px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: var(--p-surface);
+      border: 1px solid var(--p-border);
+      border-radius: 12px;
+      padding: 3px;
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--p-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .seg button.active {
+      background: var(--p-panel);
+      color: var(--p-text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    }
+    .stage-card {
+      background: var(--p-panel);
+      border: 1px solid var(--p-border);
+      border-radius: var(--p-radius);
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--p-muted);
+    }
+    .badge {
+      font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--p-surface);
+      border: 1px solid var(--p-border);
+      color: var(--p-text);
+    }
+
+    /* Interactive phone viewport */
+    .phone {
+      position: relative;
+      width: 390px;
+      height: 620px;
+      max-width: 100%;
+      margin: 0 auto;
+      border-radius: 34px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+      background: #000;
+      user-select: none;
+    }
+    .phone.light {
+      background: #f2f2f7;
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+
+    /* Underlying mock Overview page */
+    .page-stage {
+      position: absolute;
+      inset: 0;
+      padding: 18px 16px 96px;
+      display: grid;
+      align-content: start;
+      gap: 12px;
+      background: #000000;
+      color: #ffffff;
+      transform-origin: 50% 44%;
+    }
+    .phone.light .page-stage {
+      background: #f2f2f7;
+      color: #111215;
+    }
+    .mock-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .mock-title { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .mock-chip {
+      font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px;
+      background: #1c1c1e; color: #f3f5f8;
+    }
+    .phone.light .mock-chip { background: #ffffff; color: #111215; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
+    .mock-card {
+      background: #1c1c1e;
+      border-radius: 22px;
+      padding: 16px;
+      display: grid;
+      gap: 8px;
+      border: 0.5px solid rgba(255,255,255,0.06);
+    }
+    .phone.light .mock-card {
+      background: #ffffff;
+      border-color: rgba(15,23,42,0.05);
+      box-shadow: 0 2px 10px rgba(15,23,42,0.04);
+    }
+    .mock-kicker { font-size: 12px; font-weight: 600; color: #ff8264; }
+    .phone.light .mock-kicker { color: #ce2e12; }
+    .mock-big { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+    .mock-sub { font-size: 12px; opacity: 0.55; }
+    .mock-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mock-bars {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      height: 76px; padding-top: 10px; gap: 10px;
+    }
+    .mock-bar {
+      flex: 1; border-radius: 999px; background: rgba(255,255,255,0.16);
+    }
+    .phone.light .mock-bar { background: rgba(120,120,128,0.16); }
+    .mock-bar.hi { background: #ff6a4d; }
+
+    /* Resting TabBar (under backdrop) */
+    .dock-bar {
+      position: absolute;
+      left: 16px;
+      right: 88px;
+      bottom: 16px;
+      height: 62px;
+      border-radius: 999px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 4px;
+      align-items: center;
+      z-index: 4;
+      background: rgba(18, 18, 18, 0.48);
+      border: 0.5px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 0.75px 0.5px rgba(255,255,255,0.22), 0 12px 30px -8px rgba(0,0,0,0.65);
+      -webkit-backdrop-filter: blur(8px) saturate(150%);
+      backdrop-filter: blur(8px) saturate(150%);
+    }
+    .phone.light .dock-bar {
+      background: rgba(250, 250, 250, 0.54);
+      border-color: rgba(255, 255, 255, 0.92);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.98), 0 10px 26px -8px rgba(15,23,42,0.15);
+    }
+    .dock-item {
+      height: 54px; border-radius: 999px;
+      display: grid; place-items: center; align-content: center; gap: 3px;
+      font-size: 10.5px; font-weight: 500; color: #fff;
+    }
+    .phone.light .dock-item { color: #111215; }
+    .dock-item.active {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ff8264;
+      font-weight: 600;
+    }
+    .phone.light .dock-item.active {
+      background: rgba(0, 0, 0, 0.08);
+      color: #bf260c;
+    }
+    .dock-dot { width: 16px; height: 16px; border-radius: 5px; background: currentColor; opacity: 0.9; }
+
+    /* Backdrop layer driven frame-by-frame by JS so both New (continuous blur) & Legacy (fixed blur + opacity) can be scrubbed! */
+    .qm-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .qm-backdrop.open { pointer-events: auto; }
+
+    /* Quick Menu Pill Stack */
+    .qm-menu {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 92px;
+      z-index: 14;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 11px;
+      pointer-events: none;
+    }
+    .qm-cloud-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: rgba(238, 240, 248, 0.78);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+      margin-bottom: -3px;
+    }
+    .phone.light .qm-cloud-label {
+      color: rgba(20, 24, 34, 0.64);
+      text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+    }
+    .qm-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 7px;
+      max-width: 274px;
+    }
+    .qm-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .qm-pair {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    /* Kyant0 / iOS 26 luminous crystal liquid glass pills (zero nested heavy blur!) */
+    .pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      transform-origin: 100% 100%;
+      will-change: transform, opacity;
+      font-weight: 600;
+    }
+    .pill-micro {
+      height: 36px;
+      padding: 0 12px 0 10px;
+      font-size: 12.5px;
+      color: #f8fafc;
+      background: linear-gradient(155deg, rgba(58, 62, 76, 0.68) 0%, rgba(28, 30, 38, 0.78) 58%, rgba(44, 48, 60, 0.72) 100%);
+      box-shadow:
+        inset 0.75px 0.75px 0 rgba(255, 255, 255, 0.34),
+        inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.14),
+        inset 0 6px 10px -6px rgba(0, 0, 0, 0.28),
+        0 10px 24px -8px rgba(0, 0, 0, 0.72);
+    }
+    .phone.light .pill-micro {
+      color: #111215;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(249, 251, 255, 0.86) 60%, rgba(255, 255, 255, 0.96) 100%);
+      box-shadow:
+        inset 1px 1px 0 rgba(255, 255, 255, 1),
+        inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.9),
+        inset 0 5px 8px -6px rgba(15, 23, 42, 0.08),
+        0 8px 20px -6px rgba(15, 23, 42, 0.14),
+        0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .pill-main {
+      height: 45px;
+      padding: 0 17px 0 14px;
+      font-size: 14px;
+      color: #f8fafc;
+      background: linear-gradient(155deg, rgba(64, 68, 84, 0.76) 0%, rgba(30, 32, 42, 0.84) 58%, rgba(48, 52, 66, 0.78) 100%);
+      box-shadow:
+        inset 0.75px 0.75px 0 rgba(255, 255, 255, 0.38),
+        inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.16),
+        inset 0 6px 10px -6px rgba(0, 0, 0, 0.28),
+        0 12px 28px -8px rgba(0, 0, 0, 0.78);
+    }
+    .phone.light .pill-main {
+      color: #111215;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 252, 255, 0.9) 60%, rgba(255, 255, 255, 0.98) 100%);
+      box-shadow:
+        inset 1px 1px 0 rgba(255, 255, 255, 1),
+        inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.92),
+        inset 0 5px 8px -6px rgba(15, 23, 42, 0.07),
+        0 10px 24px -6px rgba(15, 23, 42, 0.16),
+        0 1px 4px rgba(15, 23, 42, 0.05);
+    }
+    .pill-ocr {
+      height: 47px;
+      padding: 0 17px 0 14px;
+      font-size: 14px;
+      color: #111215;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(242, 245, 252, 0.92) 100%);
+      box-shadow:
+        inset 1px 1px 0 rgba(255, 255, 255, 1),
+        0 14px 28px -8px rgba(0, 0, 0, 0.72);
+    }
+    .phone.light .pill-ocr {
+      color: #ffffff;
+      background: linear-gradient(155deg, rgba(38, 42, 54, 0.92) 0%, rgba(20, 22, 28, 0.96) 100%);
+      box-shadow:
+        inset 0.75px 0.75px 0 rgba(255, 255, 255, 0.24),
+        0 12px 26px -8px rgba(15, 23, 42, 0.34);
+    }
+    .pill-primary {
+      height: 50px;
+      padding: 0 21px 0 16px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(155deg, rgba(255, 92, 58, 0.94) 0%, rgba(245, 58, 24, 0.96) 100%);
+      box-shadow:
+        inset 1px 1px 0 rgba(255, 255, 255, 0.42),
+        inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.18),
+        0 14px 30px -6px rgba(255, 69, 34, 0.48);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; box-shadow: 0 0 5px currentColor; }
+    .pill-ico { width: 15px; height: 15px; flex: none; display: block; }
+    .sub-tag { font-size: 11px; font-weight: 500; opacity: 0.58; }
+
+    /* Single persistent Floating Liquid Glass '+' / '×' Orb (never unmounts/flashes!) */
+    .plus-orb {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      z-index: 18;
+      border: 0;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      color: #ff8264;
+      background: rgba(18, 18, 18, 0.48);
+      box-shadow:
+        inset 0.75px 0.75px 0 rgba(255, 255, 255, 0.24),
+        inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.14),
+        0 12px 28px -8px rgba(0, 0, 0, 0.68);
+      -webkit-backdrop-filter: blur(8px) saturate(150%);
+      backdrop-filter: blur(8px) saturate(150%);
+      transition: background 240ms ease, color 220ms ease, box-shadow 240ms ease;
+    }
+    .phone.light .plus-orb {
+      color: #bf260c;
+      background: rgba(250, 250, 250, 0.54);
+      box-shadow:
+        inset 1px 1px 0 rgba(255, 255, 255, 0.98),
+        inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.85),
+        0 10px 26px -8px rgba(15, 23, 42, 0.16);
+    }
+    .plus-orb.is-open {
+      color: #ffffff;
+      background: linear-gradient(155deg, rgba(64, 68, 86, 0.76) 0%, rgba(28, 30, 40, 0.84) 100%);
+      box-shadow:
+        inset 0.75px 0.75px 0 rgba(255, 255, 255, 0.4),
+        inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.16),
+        0 14px 30px -6px rgba(0, 0, 0, 0.82);
+    }
+    .phone.light .plus-orb.is-open {
+      color: #111215;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 251, 255, 0.92) 100%);
+      box-shadow:
+        inset 1px 1px 0 rgba(255, 255, 255, 1),
+        inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.9),
+        0 12px 26px -6px rgba(15, 23, 42, 0.18),
+        0 1px 4px rgba(15, 23, 42, 0.06);
+    }
+    .plus-svg {
+      width: 24px;
+      height: 24px;
+      stroke: currentColor;
+      stroke-width: 2.35;
+      stroke-linecap: round;
+    }
+
+    /* Controls & Scrub timeline */
+    .controls {
+      display: grid;
+      gap: 10px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .action-btn {
+      border: 1px solid var(--p-border);
+      background: var(--p-surface);
+      color: var(--p-text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .action-btn:hover { opacity: 0.88; }
+    .action-btn.on {
+      background: rgba(255, 106, 77, 0.18);
+      border-color: rgba(255, 106, 77, 0.55);
+      color: #ff6a4d;
+    }
+    .scrub-box {
+      display: grid;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--p-muted);
+    }
+    .scrub-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+      font-size: 11px;
+      color: var(--p-text);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 10px;
+    }
+    .spec-card {
+      background: var(--p-panel);
+      border: 1px solid var(--p-border);
+      border-radius: var(--p-radius);
+      padding: 16px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--p-muted);
+    }
+    .spec-card h3 {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      color: var(--p-text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .spec-card ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; }
+    .spec-card strong { color: var(--p-text); }
+    .spec-card code {
+      font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+      font-size: 11px;
+      background: var(--p-code-bg);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #ff6a4d;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="toolbar">
+      <div class="seg" id="design-seg">
+        <button data-design="new" class="active">新版 · 连续光学散焦 + 液态玻璃</button>
+        <button data-design="legacy">旧版问题复现（固定模糊+缩放缝）</button>
+      </div>
+      <div class="seg" id="theme-seg">
+        <button data-theme="light" class="active">浅色 Alabaster</button>
+        <button data-theme="dark">深色 Obsidian</button>
+      </div>
+    </div>
+
+    <div class="stage-card">
+      <div class="stage-head">
+        <span>点击右下角 <strong>+ / ×</strong> 实时体验；也可拖动下方时间轴逐帧对比 <code>0ms → 340ms</code></span>
+        <span class="badge" id="status-badge">t 340ms · blur 12.0px</span>
+      </div>
+
+      <div class="phone light" id="phone">
+        <div class="page-stage" id="page-stage">
+          <div class="mock-head">
+            <div class="mock-title">总览</div>
+            <div class="mock-chip">● 全部车辆 ⌄</div>
+          </div>
+          <div class="mock-card">
+            <div class="mock-kicker">⚡ 本期平均电耗</div>
+            <div class="mock-big">18.9 <span style="font-size:14px;font-weight:500;opacity:.6">kWh/100km</span></div>
+            <div class="mock-sub">统计里程 5,721.3 km · 单位成本 0.282 元/km</div>
+          </div>
+          <div class="mock-row">
+            <div class="mock-card">
+              <div class="mock-kicker">电驱占比</div>
+              <div class="mock-big" style="font-size:26px">85%</div>
+              <div class="mock-sub">纯电 4,861.9 km</div>
+            </div>
+            <div class="mock-card">
+              <div class="mock-kicker" style="color:#24b452">较纯油节省</div>
+              <div class="mock-big" style="font-size:26px;color:#24b452">47.8%</div>
+              <div class="mock-sub">省 ¥1,476</div>
+            </div>
+          </div>
+          <div class="mock-card">
+            <div class="mock-kicker">能耗趋势 · 近 8 期</div>
+            <div class="mock-bars">
+              <div class="mock-bar" style="height:48%"></div>
+              <div class="mock-bar" style="height:78%;background:#9b4534"></div>
+              <div class="mock-bar" style="height:40%"></div>
+              <div class="mock-bar" style="height:60%"></div>
+              <div class="mock-bar" style="height:58%"></div>
+              <div class="mock-bar hi" style="height:82%"></div>
+            </div>
+            <div class="mock-sub" style="text-align:right;opacity:.85">能源费 ¥1,614.10</div>
+          </div>
+        </div>
+
+        <div class="dock-bar" id="dock-bar">
+          <div class="dock-item active"><div class="dock-dot"></div><span>总览</span></div>
+          <div class="dock-item"><div class="dock-dot"></div><span>账本</span></div>
+          <div class="dock-item"><div class="dock-dot"></div><span>爱车</span></div>
+          <div class="dock-item"><div class="dock-dot"></div><span>我的</span></div>
+        </div>
+
+        <div class="qm-backdrop" id="qm-backdrop"></div>
+
+        <div class="qm-menu" id="qm-menu">
+          <div class="qm-cloud-label" data-delay="78" data-ox="6" data-oy="10">其他用车流水</div>
+          <div class="qm-cloud">
+            <div class="pill pill-micro" data-delay="96" data-ox="18" data-oy="22"><span class="dot" style="color:#7c3aed;background:#7c3aed"></span>美容</div>
+            <div class="pill pill-micro" data-delay="84" data-ox="15" data-oy="20"><span class="dot" style="color:#64748b;background:#64748b"></span>配件</div>
+            <div class="pill pill-micro" data-delay="72" data-ox="12" data-oy="18"><span class="dot" style="color:#71717a;background:#71717a"></span>其他费用</div>
+            <div class="pill pill-micro" data-delay="84" data-ox="16" data-oy="18"><span class="dot" style="color:#6366f1;background:#6366f1"></span>保险</div>
+            <div class="pill pill-micro" data-delay="72" data-ox="13" data-oy="16"><span class="dot" style="color:#ef4444;background:#ef4444"></span>罚款</div>
+            <div class="pill pill-micro" data-delay="62" data-ox="10" data-oy="14"><span class="dot" style="color:#24b452;background:#24b452"></span>用车收入</div>
+            <div class="pill pill-micro" data-delay="68" data-ox="14" data-oy="14"><span class="dot" style="color:#0ea5e9;background:#0ea5e9"></span>洗车</div>
+            <div class="pill pill-micro" data-delay="58" data-ox="11" data-oy="12"><span class="dot" style="color:#5856d6;background:#5856d6"></span>保养</div>
+            <div class="pill pill-micro" data-delay="48" data-ox="8" data-oy="10"><span class="dot" style="color:#ff9500;background:#ff9500"></span>维修</div>
+          </div>
+          <div class="qm-stack">
+            <div class="pill pill-main" data-delay="42" data-ox="10" data-oy="16">
+              <svg class="pill-ico" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round"><path d="M8 4 5 20M16 4l3 16M12 6v3M12 13v4"/></svg>
+              通行 <span class="sub-tag">高速 / ETC</span>
+            </div>
+            <div class="pill pill-main" data-delay="28" data-ox="10" data-oy="18">
+              <svg class="pill-ico" viewBox="0 0 24 24" fill="none" stroke="#ff9500" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3"/></svg>
+              停车 <span class="sub-tag">临停 / 地库</span>
+            </div>
+            <div class="qm-pair">
+              <div class="pill pill-main" data-delay="22" data-ox="18" data-oy="18" style="height:47px">
+                <svg class="pill-ico" viewBox="0 0 24 24" fill="none" stroke="#5856d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                手动记能耗
+              </div>
+              <div class="pill pill-ocr" data-delay="12" data-ox="8" data-oy="18">
+                <svg class="pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+                识能耗截图
+              </div>
+            </div>
+            <div class="pill pill-primary" data-delay="0" data-ox="10" data-oy="22">
+              <svg class="pill-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/></svg>
+              记补能 · 充电 / 加油
+            </div>
+          </div>
+        </div>
+
+        <button class="plus-orb" id="plus-orb" aria-label="展开或关闭快捷记录">
+          <svg class="plus-svg" id="plus-svg" viewBox="0 0 24 24" fill="none">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="controls">
+        <div class="btn-row">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="action-btn" id="btn-toggle">▶ 播放展开 / 收起</button>
+            <button class="action-btn" id="btn-f32">定格第 2 帧 (32ms · 痛点帧)</button>
+          </div>
+          <button class="action-btn" id="btn-slow">0.25× 逐帧慢放：关</button>
+        </div>
+        <div class="scrub-box">
+          <div class="scrub-head">
+            <span>逐帧时间轴拖动（0ms 静息 ↔ 340ms 满展开）</span>
+            <span id="scrub-val">340 ms (100%)</span>
+          </div>
+          <input type="range" id="scrub" min="0" max="340" step="2" value="340" />
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-grid">
+      <div class="spec-card">
+        <h3>旧版不自然帧根因 <span class="badge">当前实现</span></h3>
+        <ul>
+          <li><strong>32ms 双曝光鬼影</strong>：遮罩一挂载就是满额 <code>blur(10px)</code>，用 <code>opacity: 0→1</code> 淡入导致“清晰文字 + 重模糊层”叠加。</li>
+          <li><strong>底页缩放晚 1–2 帧 + 露四边暗缝</strong>：跨组件二次 <code>setData</code> 触发 <code>scale(0.976)</code>，左右边缘露出 <code>5px</code> 灰竖缝。</li>
+          <li><strong>14 颗胶囊双层模糊跳帧</strong>：每颗胶囊叠加第二层 <code>backdrop-filter</code>，动画结束合成层回收产生明暗微跳。</li>
+        </ul>
+      </div>
+      <div class="spec-card">
+        <h3>新版设计方案 <span class="badge">连续光学散焦</span></h3>
+        <ul>
+          <li><strong>真实 <code>blur(0px → 12px)</code> 连续变焦</strong>：遮罩模糊半径与纯净透色同步平滑展开/收回，0 双曝光鬼影、0 末帧硬切。</li>
+          <li><strong>满幅静默底页 + 浅色去脏灰暗角</strong>：移除露缝的 <code>scale(0.976)</code> 与右下蓝灰暗角，浅色改纯净 Alabaster 柔雾，深色纯黑曜石景深。</li>
+          <li><strong>零双模糊晶透液态胶囊 + 单一常驻 <code>+ / ×</code> 球</strong>：胶囊用 45° 纯白高光 + 外柔影直出（无需第二层模糊），<code>+</code> 球原地果冻旋至 <code>×</code> 无闪断。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const phone = document.getElementById("phone");
+  const pageStage = document.getElementById("page-stage");
+  const backdrop = document.getElementById("qm-backdrop");
+  const plusOrb = document.getElementById("plus-orb");
+  const plusSvg = document.getElementById("plus-svg");
+  const statusBadge = document.getElementById("status-badge");
+  const scrub = document.getElementById("scrub");
+  const scrubVal = document.getElementById("scrub-val");
+  const items = Array.from(document.querySelectorAll("#qm-menu .pill, #qm-menu .qm-cloud-label"));
+
+  let designMode = "new"; // "new" | "legacy"
+  let theme = "light";    // "light" | "dark"
+  let slowMo = false;
+  let openState = true;
+  let currentMs = 340;
+  let animId = 0;
+
+  // Underdamped spring curve approximation (Kyant0 zeta=0.68)
+  function springEase(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    const zeta = 0.68, w = 13.5;
+    const wd = w * Math.sqrt(1 - zeta * zeta);
+    return 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + (zeta / Math.sqrt(1 - zeta * zeta)) * Math.sin(wd * t));
+  }
+  function easeOutCubic(t) {
+    const c = Math.max(0, Math.min(1, t));
+    return 1 - Math.pow(1 - c, 3);
+  }
+
+  function applyFrame(ms) {
+    currentMs = Math.max(0, Math.min(340, ms));
+    scrub.value = String(Math.round(currentMs));
+    const pct = Math.round((currentMs / 340) * 100);
+    scrubVal.textContent = `${Math.round(currentMs)} ms (${pct}%)`;
+
+    const isLight = theme === "light";
+    const bgT = easeOutCubic(currentMs / 240);
+
+    if (designMode === "new") {
+      // Continuous optical defocus: blur(0px -> 12px) + clean neutral veil, ZERO stage scale seam!
+      pageStage.style.transform = "scale(1)";
+      const blurPx = (12 * bgT).toFixed(2);
+      const sat = (100 + 75 * bgT).toFixed(0);
+      backdrop.style.opacity = currentMs > 0 ? "1" : "0";
+      backdrop.style.backdropFilter = `blur(${blurPx}px) saturate(${sat}%)`;
+      backdrop.style.webkitBackdropFilter = `blur(${blurPx}px) saturate(${sat}%)`;
+      backdrop.style.background = isLight
+        ? `linear-gradient(180deg, rgba(244,246,250,${(0.32 * bgT).toFixed(3)}) 0%, rgba(238,241,247,${(0.5 * bgT).toFixed(3)}) 100%)`
+        : `linear-gradient(180deg, rgba(6,7,11,${(0.34 * bgT).toFixed(3)}) 0%, rgba(4,5,9,${(0.58 * bgT).toFixed(3)}) 100%)`;
+      statusBadge.textContent = `新版 · t ${Math.round(currentMs)}ms · blur ${blurPx}px`;
+    } else {
+      // Legacy problem reproduction: instant fixed blur(10px) + opacity fade + delayed scale(0.976) + dark slate vignette!
+      const stageDelay = Math.max(0, (currentMs - 28) / 312); // 2-frame async lag!
+      const sc = 1 - 0.024 * easeOutCubic(stageDelay);
+      pageStage.style.transform = `scale(${sc.toFixed(4)})`;
+      backdrop.style.opacity = bgT.toFixed(3);
+      backdrop.style.backdropFilter = currentMs > 0 ? "blur(10px) saturate(185%)" : "none";
+      backdrop.style.webkitBackdropFilter = currentMs > 0 ? "blur(10px) saturate(185%)" : "none";
+      backdrop.style.background = isLight
+        ? "radial-gradient(84% 56% at 76% 80%, rgba(18,24,38,0.22) 0%, rgba(24,30,46,0.1) 52%, transparent 100%), linear-gradient(180deg, rgba(244,246,250,0.18) 0%, rgba(236,240,248,0.24) 48%, rgba(22,28,42,0.16) 100%)"
+        : "radial-gradient(86% 58% at 78% 82%, rgba(0,0,0,0.48) 0%, rgba(6,8,14,0.3) 54%, transparent 100%), linear-gradient(180deg, rgba(4,5,10,0.22) 0%, rgba(5,6,12,0.34) 52%, rgba(2,3,7,0.5) 100%)";
+      statusBadge.textContent = `旧版 · t ${Math.round(currentMs)}ms · 固定blur 10px × op ${bgT.toFixed(2)}`;
+    }
+
+    backdrop.classList.toggle("open", currentMs > 20);
+    plusOrb.classList.toggle("is-open", currentMs > 40);
+
+    // '+' -> '×' orb spring rotation + tactile swell
+    const orbP = springEase(Math.min(1, currentMs / 280));
+    const orbScale = 1 + 0.08 * Math.sin(Math.min(1, currentMs / 220) * Math.PI);
+    plusOrb.style.transform = `scale(${orbScale.toFixed(3)})`;
+    plusSvg.style.transform = `rotate(${(45 * orbP).toFixed(1)}deg) scale(${(1 - 0.08 * orbP).toFixed(3)})`;
+
+    // Staggered pills anchored to bottom-right orb
+    items.forEach((el) => {
+      const delay = parseFloat(el.dataset.delay || "0");
+      const ox = parseFloat(el.dataset.ox || "12");
+      const oy = parseFloat(el.dataset.oy || "18");
+      const localT = Math.max(0, Math.min(1, (currentMs - delay) / 240));
+      const sp = springEase(localT);
+      const op = Math.max(0, Math.min(1, localT * 2.2));
+      const tx = ox * (1 - sp);
+      const ty = oy * (1 - sp);
+      const s = 0.78 + 0.22 * sp;
+      el.style.opacity = op.toFixed(3);
+      el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
+    });
+  }
+
+  function animateTo(targetOpen) {
+    cancelAnimationFrame(animId);
+    openState = targetOpen;
+    const startMs = currentMs;
+    const endMs = targetOpen ? 340 : 0;
+    const dur = (targetOpen ? 340 : 190) / (slowMo ? 0.25 : 1);
+    const t0 = performance.now();
+    function step(now) {
+      const u = Math.min(1, (now - t0) / dur);
+      applyFrame(startMs + (endMs - startMs) * u);
+      if (u < 1) animId = requestAnimationFrame(step);
+    }
+    animId = requestAnimationFrame(step);
+  }
+
+  plusOrb.addEventListener("click", () => animateTo(!openState));
+  backdrop.addEventListener("click", () => { if (openState) animateTo(false); });
+  document.getElementById("btn-toggle").addEventListener("click", () => animateTo(!openState));
+  document.getElementById("btn-f32").addEventListener("click", () => {
+    cancelAnimationFrame(animId);
+    openState = true;
+    applyFrame(32);
+  });
+
+  const btnSlow = document.getElementById("btn-slow");
+  btnSlow.addEventListener("click", () => {
+    slowMo = !slowMo;
+    btnSlow.classList.toggle("on", slowMo);
+    btnSlow.textContent = `0.25× 逐帧慢放：${slowMo ? "开" : "关"}`;
+  });
+
+  scrub.addEventListener("input", () => {
+    cancelAnimationFrame(animId);
+    const v = parseFloat(scrub.value);
+    openState = v > 170;
+    applyFrame(v);
+  });
+
+  document.querySelectorAll("#design-seg button").forEach((b) => {
+    b.addEventListener("click", () => {
+      designMode = b.dataset.design;
+      document.querySelectorAll("#design-seg button").forEach((x) => x.classList.toggle("active", x === b));
+      applyFrame(currentMs);
+    });
+  });
+
+  document.querySelectorAll("#theme-seg button").forEach((b) => {
+    b.addEventListener("click", () => {
+      theme = b.dataset.theme;
+      phone.classList.toggle("light", theme === "light");
+      document.querySelectorAll("#theme-seg button").forEach((x) => x.classList.toggle("active", x === b));
+      applyFrame(currentMs);
+    });
+  });
+
+  applyFrame(340);
+})();
+</script>
+</body>
+</html>

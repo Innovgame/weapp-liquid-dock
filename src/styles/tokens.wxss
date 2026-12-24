@@ -1,0 +1,175 @@
+/* Design tokens for weapp-liquid-dock (Light / Dark / Solid / Accent presets) */
+.ld-theme {
+    --ld-margin: 16px;
+    --ld-floating-margin: 16px;
+    --ld-nav-height: 62px;
+    --ld-nav-pad: 4px;
+    --ld-nav-gap: 10px;
+    --ld-tab-symbol-size: 24px;
+    --ld-tab-label-size: 10.5px;
+    --ld-tab-label-gap: 2.5px;
+
+    --ld-pad-base: #f2f2f7;
+    --ld-surface: #ffffff;
+    --ld-surface-subtle: #e9ecf2;
+    --ld-hairline: rgba(60, 60, 67, 0.12);
+    --ld-ink: #0f1115;
+    --ld-muted: #646873;
+    --ld-green: #24b452;
+
+    --ld-nav-scrim-mid: 58%;
+    --ld-nav-scrim-end: 98%;
+
+    --ld-ease-snap: cubic-bezier(0.32, 0.72, 0, 1);
+    --ld-ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+    --ld-ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    /* Dock Liquid Glass Material (Light) */
+    --ld-dock-blur: blur(8px) saturate(150%);
+    --ld-dock-glass: rgba(250, 250, 250, 0.48);
+    --ld-dock-border: rgba(255, 255, 255, 0.92);
+    --ld-dock-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.98), inset 0 -1px 1px rgba(255, 255, 255, 0.82),
+        inset 1px 0 0 rgba(255, 255, 255, 0.7), inset -1px 0 0 rgba(255, 255, 255, 0.65),
+        0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 12px 32px -8px rgba(15, 23, 42, 0.16), 0 2px 8px -2px rgba(15, 23, 42, 0.08);
+    --ld-dock-solid-bg: #dce1e7;
+    --ld-dock-solid-border: rgba(20, 21, 24, 0.16);
+    --ld-dock-solid-shadow:
+        inset 0 1px 2px rgba(20, 21, 24, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.82),
+        0 12px 28px -12px rgba(20, 21, 24, 0.2);
+    --ld-frost-solid: #ffffff;
+    --ld-lens-solid-bg: #ffffff;
+    --ld-lens-solid-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(20, 21, 24, 0.13), 0 2px 6px rgba(20, 21, 24, 0.12);
+
+    --ld-tab-ink: #000000;
+    --ld-tab-active-ink: #007aff;
+    --ld-tab-glow: rgba(255, 255, 255, 0.14);
+    --ld-primary-bg: linear-gradient(155deg, rgba(24, 136, 255, 0.96) 0%, rgba(0, 112, 243, 0.98) 100%);
+    --ld-primary-shadow:
+        inset 1px 1px 0 rgba(255, 255, 255, 0.42), inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.18),
+        0 14px 30px -6px rgba(0, 122, 255, 0.44);
+    color-scheme: light;
+}
+
+.ld-theme-light {
+    color-scheme: light;
+}
+
+.ld-theme-dark {
+    --ld-pad-base: #000000;
+    --ld-surface: #16171b;
+    --ld-surface-subtle: #24262d;
+    --ld-hairline: rgba(255, 255, 255, 0.11);
+    --ld-ink: #ffffff;
+    --ld-muted: #98989f;
+    --ld-green: #30d158;
+
+    --ld-nav-scrim-mid: 66%;
+    --ld-nav-scrim-end: 99%;
+
+    /* Dock Liquid Glass Material (Dark) */
+    --ld-dock-blur: blur(8px) saturate(150%);
+    --ld-dock-glass: rgba(18, 18, 18, 0.48);
+    --ld-dock-border: rgba(255, 255, 255, 0.14);
+    --ld-dock-shadow:
+        inset 0 0.75px 0.5px rgba(255, 255, 255, 0.24), inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.16),
+        inset 0.75px 0 0.5px rgba(255, 255, 255, 0.1), inset -0.75px 0 0.5px rgba(255, 255, 255, 0.1),
+        0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 14px 36px -8px rgba(0, 0, 0, 0.68), 0 4px 12px -2px rgba(0, 0, 0, 0.38);
+    --ld-dock-solid-bg: #15171c;
+    --ld-dock-solid-border: rgba(255, 255, 255, 0.12);
+    --ld-dock-solid-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 16px 34px -12px rgba(0, 0, 0, 0.76);
+    --ld-frost-solid: #1c1c1e;
+    --ld-lens-solid-bg: #2c303a;
+    --ld-lens-solid-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.5);
+
+    --ld-tab-ink: #ffffff;
+    --ld-tab-active-ink: #0a84ff;
+    --ld-tab-glow: rgba(255, 255, 255, 0.06);
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    .ld-theme:not(.ld-theme-light) {
+        --ld-pad-base: #000000;
+        --ld-surface: #16171b;
+        --ld-surface-subtle: #24262d;
+        --ld-hairline: rgba(255, 255, 255, 0.11);
+        --ld-ink: #ffffff;
+        --ld-muted: #98989f;
+        --ld-green: #30d158;
+        --ld-nav-scrim-mid: 66%;
+        --ld-nav-scrim-end: 99%;
+        --ld-dock-blur: blur(8px) saturate(150%);
+        --ld-dock-glass: rgba(18, 18, 18, 0.48);
+        --ld-dock-border: rgba(255, 255, 255, 0.14);
+        --ld-dock-shadow:
+            inset 0 0.75px 0.5px rgba(255, 255, 255, 0.24), inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.16),
+            inset 0.75px 0 0.5px rgba(255, 255, 255, 0.1), inset -0.75px 0 0.5px rgba(255, 255, 255, 0.1),
+            0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 14px 36px -8px rgba(0, 0, 0, 0.68), 0 4px 12px -2px rgba(0, 0, 0, 0.38);
+        --ld-dock-solid-bg: #15171c;
+        --ld-dock-solid-border: rgba(255, 255, 255, 0.12);
+        --ld-dock-solid-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 16px 34px -12px rgba(0, 0, 0, 0.76);
+        --ld-frost-solid: #1c1c1e;
+        --ld-lens-solid-bg: #2c303a;
+        --ld-lens-solid-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.5);
+        --ld-tab-ink: #ffffff;
+        --ld-tab-active-ink: #0a84ff;
+        --ld-tab-glow: rgba(255, 255, 255, 0.06);
+        color-scheme: dark;
+    }
+}
+
+/* Accent presets */
+.ld-theme.ld-accent-coral {
+    --ld-tab-active-ink: #bf260c;
+    --ld-primary-bg: linear-gradient(155deg, rgba(255, 92, 58, 0.95) 0%, rgba(245, 58, 24, 0.97) 100%);
+    --ld-primary-shadow:
+        inset 1px 1px 0 rgba(255, 255, 255, 0.42), inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.18),
+        0 14px 30px -6px rgba(255, 69, 34, 0.46);
+}
+.ld-theme-dark.ld-accent-coral {
+    --ld-tab-active-ink: #ff8264;
+}
+@media (prefers-color-scheme: dark) {
+    .ld-theme:not(.ld-theme-light).ld-accent-coral {
+        --ld-tab-active-ink: #ff8264;
+    }
+}
+
+.ld-theme.ld-accent-emerald {
+    --ld-tab-active-ink: #0c8550;
+    --ld-primary-bg: linear-gradient(155deg, rgba(42, 198, 108, 0.95) 0%, rgba(18, 166, 84, 0.98) 100%);
+    --ld-primary-shadow:
+        inset 1px 1px 0 rgba(255, 255, 255, 0.42), inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.18),
+        0 14px 30px -6px rgba(24, 178, 92, 0.44);
+}
+.ld-theme-dark.ld-accent-emerald {
+    --ld-tab-active-ink: #30d158;
+}
+@media (prefers-color-scheme: dark) {
+    .ld-theme:not(.ld-theme-light).ld-accent-emerald {
+        --ld-tab-active-ink: #30d158;
+    }
+}
+
+.ld-material-solid {
+    --ld-dock-blur: none;
+    --ld-dock-glass: var(--ld-dock-solid-bg);
+    --ld-dock-border: var(--ld-dock-solid-border);
+    --ld-dock-shadow: var(--ld-dock-solid-shadow);
+}
+
+@media (max-width: 360px) {
+    .ld-theme {
+        --ld-margin: 12px;
+        --ld-floating-margin: 12px;
+        --ld-nav-height: 56px;
+        --ld-nav-pad: 3px;
+        --ld-nav-gap: 8px;
+        --ld-tab-symbol-size: 22px;
+        --ld-tab-label-size: 10px;
+        --ld-tab-label-gap: 1.5px;
+    }
+}

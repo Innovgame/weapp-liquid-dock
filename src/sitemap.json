@@ -1,0 +1,9 @@
+{
+    "desc": "Default sitemap for weapp-liquid-dock starter template.",
+    "rules": [
+        {
+            "action": "allow",
+            "page": "*"
+        }
+    ]
+}

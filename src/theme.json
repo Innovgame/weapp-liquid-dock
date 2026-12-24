@@ -1,0 +1,12 @@
+{
+    "light": {
+        "pageBg": "#F2F2F7",
+        "navText": "black",
+        "backgroundText": "dark"
+    },
+    "dark": {
+        "pageBg": "#000000",
+        "navText": "white",
+        "backgroundText": "light"
+    }
+}

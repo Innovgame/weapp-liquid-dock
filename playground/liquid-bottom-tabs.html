@@ -1,0 +1,1400 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kyant0/AndroidLiquidGlass · LiquidBottomTabs 1:1 WebGL 交互设计稿</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0d10;
+      --panel: #15171c;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f5f8;
+      --muted: #9aa3b2;
+      --accent: #0091ff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      color: var(--text);
+      background: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 728px;
+      margin: 0 auto;
+      padding: 6px 0 18px;
+      display: grid;
+      gap: 12px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .seg button.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+    .stage-card {
+      background: #101217;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .badge {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      color: #dbe4f3;
+    }
+    .phone-frame {
+      position: relative;
+      width: 440px;
+      max-width: 100%;
+      margin: 0 auto;
+      border-radius: 30px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      background: #000;
+      user-select: none;
+      touch-action: none;
+    }
+    #gl-stage {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: grab;
+    }
+    #gl-stage:active { cursor: grabbing; }
+    .demo-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .action-btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e9eef7;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .action-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .action-btn.on {
+      background: rgba(0, 145, 255, 0.22);
+      border-color: rgba(0, 145, 255, 0.55);
+      color: #8fd0ff;
+    }
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px 14px;
+      padding-top: 2px;
+    }
+    .slider-item {
+      display: grid;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .slider-label strong {
+      color: #e7ecf5;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-weight: 600;
+      font-size: 11px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      margin: 0;
+    }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 10px;
+    }
+    .spec-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #c7d0df;
+    }
+    .spec-card h3 {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .spec-card ul {
+      margin: 0;
+      padding-left: 16px;
+      display: grid;
+      gap: 4px;
+    }
+    .spec-card code {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #9ed4ff;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="toolbar">
+      <div class="seg" id="scene-seg">
+        <button data-scene="kyantLight" class="active">Kyant0 浅色 1:1</button>
+        <button data-scene="kyantDark">Kyant0 深色 1:1</button>
+        <button data-scene="energyDark">能耗深色</button>
+        <button data-scene="energyLight">能耗浅色</button>
+      </div>
+      <div class="seg" id="mode-seg">
+        <button data-mode="live" class="active">实时交互</button>
+        <button data-mode="static">静息态 (p=0)</button>
+        <button data-mode="dynamic">拖拽态定格 (p=1)</button>
+      </div>
+    </div>
+
+    <div class="stage-card">
+      <div class="stage-head">
+        <span>按住 TabBar 左右滑动 / 点按切栏；在 TabBar 上方上下拖拽或滚轮可滚动底层背景</span>
+        <span class="badge" id="telemetry">p 0.00 · sx 1.00 · sy 1.00 · v 0.0</span>
+      </div>
+
+      <div class="phone-frame" id="phone-frame">
+        <canvas id="gl-stage" width="880" height="600"></canvas>
+      </div>
+
+      <div class="demo-row">
+        <div class="btn-group">
+          <button class="action-btn" id="btn-jump">▶ 跨栏点按跳跃</button>
+          <button class="action-btn" id="btn-drag">▶ 模拟拖动急停</button>
+          <button class="action-btn" id="btn-press">▶ 原地按压弹起</button>
+        </div>
+        <button class="action-btn" id="btn-slow">0.35× 慢动作：关</button>
+      </div>
+
+      <div class="sliders">
+        <label class="slider-item">
+          <span class="slider-label"><span>外栏 blur</span><strong id="val-blur">8.0dp</strong></span>
+          <input type="range" id="sl-blur" min="0" max="20" step="0.5" value="8" />
+        </label>
+        <label class="slider-item">
+          <span class="slider-label"><span>外栏 lens</span><strong id="val-outerlens">24.0dp</strong></span>
+          <input type="range" id="sl-outerlens" min="0" max="36" step="1" value="24" />
+        </label>
+        <label class="slider-item">
+          <span class="slider-label"><span>滑块 refractionHeight</span><strong id="val-refh">10.0dp</strong></span>
+          <input type="range" id="sl-refh" min="2" max="22" step="0.5" value="10" />
+        </label>
+        <label class="slider-item">
+          <span class="slider-label"><span>滑块 refractionAmount</span><strong id="val-refa">14.0dp</strong></span>
+          <input type="range" id="sl-refa" min="0" max="28" step="0.5" value="14" />
+        </label>
+        <label class="slider-item">
+          <span class="slider-label"><span>色散 intensity</span><strong id="val-disp">1.00</strong></span>
+          <input type="range" id="sl-disp" min="0" max="2" step="0.05" value="1" />
+        </label>
+        <label class="slider-item">
+          <span class="slider-label"><span>容器透明度 alpha</span><strong id="val-alpha">0.40</strong></span>
+          <input type="range" id="sl-alpha" min="0.1" max="0.8" step="0.02" value="0.4" />
+        </label>
+      </div>
+    </div>
+
+    <div class="spec-grid">
+      <div class="spec-card">
+        <h3>1:1 Kyant0 三层合成管线 <span class="badge">LiquidBottomTabs.kt</span></h3>
+        <ul>
+          <li><strong>Layer 1 外栏（64dp）</strong>：<code>vibrancy(1.5)</code> → <code>blur(8dp)</code> → <code>lens(24dp, 24dp)</code> → <code>containerColor(0.4)</code> + <code>Highlight.Default(45°,0.5dp,Plus)</code> + <code>InteractiveHighlight</code>，膨胀 <code>1 + 16dp / width</code>。</li>
+          <li><strong>Layer 2 离屏 tabsBackdrop（56dp）</strong>：独立捕获同源 <code>vibrancy + blur(8dp) + lens(24dp*p) + containerColor(0.4)</code> + <code>accentColor</code> 着色与 <code>1.0→1.2×</code> 缩放图标。</li>
+          <li><strong>Layer 3 滑块（56dp → 78dp）</strong>：采样 <code>CombinedBackdrop(backdrop, tabsBackdrop)</code>，执行原版 AGSL <code>lens(10dp*p, 14dp*p, chromaticAberration=true)</code>（7 谱段 + 四角象限强度 <code>(x·y)/(hx·hy)</code>）+ <code>InnerShadow(8dp*p)</code> + 静息 <code>0.10*(1-p)</code> 表面填充。</li>
+        </ul>
+      </div>
+      <div class="spec-card">
+        <h3>1:1 DampedDragAnimation 弹簧 <span class="badge">DampedDragAnimation.kt</span></h3>
+        <ul>
+          <li><code>value</code>：临界阻尼 <code>spring(1.0, 1000)</code>；拖拽越界阻尼 + 松手四舍五入落位。</li>
+          <li><code>pressProgress</code>：临界阻尼 <code>spring(1.0, 1000)</code>；到站门控 <code>|value - target| &lt; span * 0.025</code> 后才触发 <code>release()</code>。</li>
+          <li><code>scaleX / scaleY</code>：非对称欠阻尼 <code>spring(0.6, 250)</code> vs <code>spring(0.7, 250)</code>，按压目标 <code>78 / 56 = 1.393</code>。</li>
+          <li><code>velocity</code>：<code>spring(0.5, 300)</code> 驱动 <code>scaleX /= 1 - clamp(v/10*0.75, ±0.2)</code> 与 <code>scaleY *= 1 - clamp(v/10*0.25, ±0.2)</code>；外栏视差 <code>±4dp * EaseOut</code>。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const STAGE_W = 440;
+  const STAGE_H = 300;
+  const BAR_H = 64;        // Kyant0 LiquidBottomTabs.kt: height(64.dp)
+  const INNER_H = 56;      // Kyant0 LiquidBottomTabs.kt: height(56.dp)
+  const BAR_PAD = 4;       // Kyant0 LiquidBottomTabs.kt: padding(4.dp)
+  const BAR_Y = STAGE_H - BAR_H - 28;
+  const PRESSED_SCALE = 78 / 56; // 1.392857 verbatim from LiquidBottomTabs.kt line 111
+
+  const SCENES = {
+    kyantLight: {
+      isLight: true,
+      accent: "#0088FF",
+      containerRgb: [0xFA / 255, 0xFA / 255, 0xFA / 255],
+      barMargin: 28,
+      tabs: [
+        { id: "flight", label: "Tab 1" },
+        { id: "flight", label: "Tab 2" },
+        { id: "flight", label: "Tab 3" },
+        { id: "flight", label: "Tab 4" }
+      ],
+      bgMode: "kyantLight"
+    },
+    kyantDark: {
+      isLight: false,
+      accent: "#0091FF",
+      containerRgb: [0x12 / 255, 0x12 / 255, 0x12 / 255],
+      barMargin: 28,
+      tabs: [
+        { id: "flight", label: "Tab 1" },
+        { id: "flight", label: "Tab 2" },
+        { id: "flight", label: "Tab 3" },
+        { id: "flight", label: "Tab 4" }
+      ],
+      bgMode: "kyantDark"
+    },
+    energyDark: {
+      isLight: false,
+      accent: "#FF8264",
+      containerRgb: [0x12 / 255, 0x12 / 255, 0x12 / 255],
+      barMargin: 20,
+      tabs: [
+        { id: "energy", label: "总览" },
+        { id: "ledger", label: "账本" },
+        { id: "vehicles", label: "爱车" },
+        { id: "profile", label: "我的" }
+      ],
+      bgMode: "energyDark"
+    },
+    energyLight: {
+      isLight: true,
+      accent: "#BF260C",
+      containerRgb: [0xFA / 255, 0xFA / 255, 0xFA / 255],
+      barMargin: 20,
+      tabs: [
+        { id: "energy", label: "总览" },
+        { id: "ledger", label: "账本" },
+        { id: "vehicles", label: "爱车" },
+        { id: "profile", label: "我的" }
+      ],
+      bgMode: "energyLight"
+    }
+  };
+
+  let sceneKey = "kyantLight";
+  let modeState = "live";
+  let slowMo = false;
+  let scrollY = 0;
+  let scrollVel = 0;
+  let demoTimers = [];
+
+  const opts = {
+    blurDp: 8.0,
+    outerLensDp: 24.0,
+    refHeightDp: 10.0,
+    refAmountDp: 14.0,
+    chromatic: 1.0,
+    containerAlpha: 0.40
+  };
+
+  // Exact Compose SpringSpec(dampingRatio, stiffness) integrator
+  function stepSpring(st, target, stiffness, dampingRatio, dt) {
+    const c = 2 * dampingRatio * Math.sqrt(stiffness);
+    const a = -stiffness * (st.v - target) - c * st.dv;
+    st.dv += a * dt;
+    st.v += st.dv * dt;
+  }
+
+  // EaseOut cubic-bezier(0, 0, 0.58, 1) matching Compose EaseOut
+  function easeOut(t) {
+    const x = clamp(t, 0, 1);
+    return 1 - Math.pow(1 - x, 2.15);
+  }
+
+  // Exact DampedDragAnimation + InteractiveHighlight state
+  const phys = {
+    value: { v: 0, dv: 0 },
+    targetValue: 0,
+    velocity: { v: 0, dv: 0 },      // spring(0.5, 300)
+    targetVelocity: 0,
+    pressProgress: { v: 0, dv: 0 }, // spring(1.0, 1000)
+    targetPress: 0,
+    scaleX: { v: 1, dv: 0 },        // spring(0.6, 250)
+    targetScaleX: 1,
+    scaleY: { v: 1, dv: 0 },        // spring(0.7, 250)
+    targetScaleY: 1,
+    offsetAnim: { v: 0, dv: 0 },    // spring(1.0, 300) in dp
+    targetOffset: 0,
+    glow: { v: 0, dv: 0 },          // InteractiveHighlight spring(0.5, 300)
+    targetGlow: 0,
+    dragging: false,
+    pendingRelease: false,
+    minReleaseAt: 0
+  };
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function press(withHighlight = false) {
+    phys.pendingRelease = false;
+    phys.targetPress = 1;
+    phys.targetScaleX = PRESSED_SCALE;
+    phys.targetScaleY = PRESSED_SCALE;
+    if (withHighlight) phys.targetGlow = 1;
+  }
+
+  function release(minHoldMs = 0) {
+    phys.pendingRelease = true;
+    phys.minReleaseAt = performance.now() + (slowMo ? minHoldMs / 0.35 : minHoldMs);
+  }
+
+  function commitCollapse() {
+    phys.pendingRelease = false;
+    phys.targetPress = 0;
+    phys.targetScaleX = 1;
+    phys.targetScaleY = 1;
+    phys.targetGlow = 0;
+    phys.targetOffset = 0;
+  }
+
+  function animateToValue(idx) {
+    const maxIdx = SCENES[sceneKey].tabs.length - 1;
+    const t = clamp(idx, 0, maxIdx);
+    const dist = Math.abs(t - phys.value.v);
+    phys.dragging = false;
+    press(false);
+    phys.targetValue = t;
+    phys.targetVelocity = 0;
+    release(dist > 0.02 ? 16 : 90);
+  }
+
+  function clearDemos() {
+    demoTimers.forEach((id) => clearTimeout(id));
+    demoTimers = [];
+  }
+
+  const canvas = document.getElementById("gl-stage");
+  const telemetryEl = document.getElementById("telemetry");
+  const dpr = Math.min(2, window.devicePixelRatio || 2);
+  canvas.width = STAGE_W * dpr;
+  canvas.height = STAGE_H * dpr;
+
+  const gl = canvas.getContext("webgl", {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: true
+  });
+
+  function makeCanvas(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+
+  const bgSharpC = makeCanvas(STAGE_W * dpr, STAGE_H * dpr);
+  const bgVibrantBlurC = makeCanvas(STAGE_W * dpr, STAGE_H * dpr);
+  const iconsBaseC = makeCanvas(STAGE_W * dpr, STAGE_H * dpr);
+  const iconsTintC = makeCanvas(STAGE_W * dpr, STAGE_H * dpr);
+
+  function rrect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function getMetrics() {
+    const sc = SCENES[sceneKey];
+    const barW = STAGE_W - sc.barMargin * 2;
+    return {
+      barX: sc.barMargin,
+      barY: BAR_Y,
+      barW,
+      barH: BAR_H,
+      innerH: INNER_H,
+      cellW: (barW - BAR_PAD * 2) / sc.tabs.length
+    };
+  }
+
+  function paintBackground() {
+    const sc = SCENES[sceneKey];
+    const ctx = bgSharpC.getContext("2d");
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(dpr, dpr);
+
+    if (sc.bgMode === "kyantLight" || sc.bgMode === "kyantDark") {
+      const dark = !sc.isLight;
+      // Scenic vibrant wallpaper + crisp cards/text (mirrors Kyant0 BackdropDemoScaffold)
+      const sky = ctx.createLinearGradient(0, 0, STAGE_W, STAGE_H);
+      if (dark) {
+        sky.addColorStop(0, "#0A0E1A");
+        sky.addColorStop(0.45, "#15192E");
+        sky.addColorStop(1, "#0D1117");
+      } else {
+        sky.addColorStop(0, "#E9F1FF");
+        sky.addColorStop(0.5, "#F6EFEA");
+        sky.addColorStop(1, "#E5F3EE");
+      }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+      // Rich color ribbons so vibrancy + blur + lens(24dp) + chromatic dispersion shine unmistakably
+      const blobs = dark
+        ? [
+            { x: 90, y: 220 - scrollY * 0.6, r: 120, c0: "rgba(255, 94, 58, 0.72)", c1: "rgba(255, 94, 58, 0)" },
+            { x: 235, y: 235 - scrollY * 0.6, r: 115, c0: "rgba(0, 145, 255, 0.68)", c1: "rgba(0, 145, 255, 0)" },
+            { x: 365, y: 215 - scrollY * 0.6, r: 110, c0: "rgba(52, 211, 153, 0.62)", c1: "rgba(52, 211, 153, 0)" }
+          ]
+        : [
+            { x: 90, y: 225 - scrollY * 0.6, r: 125, c0: "rgba(255, 110, 72, 0.52)", c1: "rgba(255, 110, 72, 0)" },
+            { x: 235, y: 235 - scrollY * 0.6, r: 120, c0: "rgba(0, 136, 255, 0.48)", c1: "rgba(0, 136, 255, 0)" },
+            { x: 365, y: 220 - scrollY * 0.6, r: 115, c0: "rgba(34, 197, 94, 0.45)", c1: "rgba(34, 197, 94, 0)" }
+          ];
+      blobs.forEach((b) => {
+        const g = ctx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.r);
+        g.addColorStop(0, b.c0);
+        g.addColorStop(1, b.c1);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const cards = [
+        { title: "Liquid Glass · Backdrop", sub: "vibrancy(1.5) · blur(8dp) · lens(24dp)", tag: "LIVE", color: "#0088FF" },
+        { title: "CombinedBackdrop Pipeline", sub: "rememberCombinedBackdrop(backdrop, tabsBackdrop)", tag: "AGSL", color: "#FF6B35" },
+        { title: "Chromatic Dispersion · 7 Bands", sub: "lens(10dp, 14dp, chromaticAberration = true)", tag: "OPTICS", color: "#10B981" },
+        { title: "DampedDragAnimation Springs", sub: "scaleX(0.6, 250) · scaleY(0.7, 250) · vel(0.5, 300)", tag: "SPRING", color: "#8B5CF6" }
+      ];
+      const baseY = 18 - scrollY;
+      cards.forEach((c, idx) => {
+        const y = baseY + idx * 78;
+        if (y < -90 || y > STAGE_H + 90) return;
+        rrect(ctx, 20, y, STAGE_W - 40, 66, 18);
+        ctx.fillStyle = dark ? "rgba(22, 26, 36, 0.86)" : "rgba(255, 255, 255, 0.88)";
+        ctx.fill();
+        ctx.strokeStyle = dark ? "rgba(255,255,255,0.10)" : "rgba(15,23,42,0.08)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        rrect(ctx, 32, y + 13, 40, 40, 12);
+        ctx.fillStyle = c.color;
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "700 10px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(c.tag, 52, y + 33.5);
+
+        ctx.fillStyle = dark ? "#F8FAFC" : "#0F172A";
+        ctx.font = "600 15px -apple-system, 'SF Pro Text', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(c.title, 84, y + 30);
+
+        ctx.fillStyle = dark ? "rgba(226,232,240,0.62)" : "rgba(15,23,42,0.56)";
+        ctx.font = "400 12px ui-monospace, 'SF Mono', monospace";
+        ctx.fillText(c.sub, 84, y + 49);
+      });
+    } else {
+      const dark = !sc.isLight;
+      ctx.fillStyle = dark ? "#0B0C0F" : "#F2F2F7";
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+      const baseY = 16 - scrollY;
+      rrect(ctx, 16, baseY, STAGE_W - 32, 122, 22);
+      ctx.fillStyle = dark ? "#16181F" : "#FFFFFF";
+      ctx.fill();
+
+      const og = ctx.createRadialGradient(STAGE_W - 76, baseY + 60, 8, STAGE_W - 76, baseY + 60, 56);
+      og.addColorStop(0, dark ? "rgba(255,130,100,0.75)" : "rgba(255,90,54,0.65)");
+      og.addColorStop(0.6, dark ? "rgba(48,209,88,0.42)" : "rgba(22,163,74,0.34)");
+      og.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = og;
+      ctx.beginPath();
+      ctx.arc(STAGE_W - 76, baseY + 60, 56, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = dark ? "rgba(255,255,255,0.6)" : "rgba(15,23,42,0.55)";
+      ctx.font = "500 12px -apple-system, 'PingFang SC', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("理想 L9 Max · 本期平均电耗", 34, baseY + 30);
+      ctx.fillStyle = dark ? "#FFFFFF" : "#000000";
+      ctx.font = "700 32px -apple-system, 'SF Pro Display', sans-serif";
+      ctx.fillText("18.9", 34, baseY + 70);
+      ctx.fillStyle = dark ? "rgba(255,255,255,0.55)" : "rgba(15,23,42,0.55)";
+      ctx.font = "500 13px -apple-system, sans-serif";
+      ctx.fillText("kWh/100km", 108, baseY + 70);
+
+      const items = [
+        { title: "国家电网超充站 · 48.2 kWh", sub: "昨日 21:14 · 谷电 0.62元/度", amt: "-¥29.88", dot: "#30D158" },
+        { title: "月度预算 ¥1,500 · 剩余 ¥980.00", sub: "已用 34.7% · 花销稳健", amt: "¥520.00", dot: "#FF8264" },
+        { title: "京沪高速 ETC 通行费", sub: "12月18日 · 苏州 → 上海", amt: "-¥42.00", dot: "#38BDF8" },
+        { title: "地库临停 · 万象城 B2", sub: "12月16日 · 2小时18分", amt: "-¥16.00", dot: "#A78BFA" }
+      ];
+      items.forEach((it, idx) => {
+        const y = baseY + 134 + idx * 68;
+        if (y < -80 || y > STAGE_H + 80) return;
+        rrect(ctx, 16, y, STAGE_W - 32, 58, 18);
+        ctx.fillStyle = dark ? "#181A22" : "#FFFFFF";
+        ctx.fill();
+        rrect(ctx, 30, y + 11, 36, 36, 11);
+        ctx.fillStyle = it.dot;
+        ctx.fill();
+        ctx.fillStyle = dark ? "#F8FAFC" : "#111215";
+        ctx.font = "600 14.5px -apple-system, 'PingFang SC', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(it.title, 78, y + 27);
+        ctx.fillStyle = dark ? "rgba(255,255,255,0.52)" : "rgba(15,23,42,0.52)";
+        ctx.font = "400 12px -apple-system, 'PingFang SC', sans-serif";
+        ctx.fillText(it.sub, 78, y + 45);
+        ctx.fillStyle = dark ? "#FFFFFF" : "#111215";
+        ctx.font = "600 15px -apple-system, 'SF Pro Text', sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(it.amt, STAGE_W - 30, y + 34);
+      });
+    }
+    ctx.restore();
+
+    // Exact Kyant0 vibrancy() (saturation=1.5) + blur(blurDp.toPx())!
+    const bctx = bgVibrantBlurC.getContext("2d");
+    bctx.save();
+    bctx.clearRect(0, 0, bgVibrantBlurC.width, bgVibrantBlurC.height);
+    const pxBlur = (opts.blurDp * dpr).toFixed(1);
+    bctx.filter = `saturate(150%) blur(${pxBlur}px)`;
+    bctx.drawImage(bgSharpC, 0, 0);
+    bctx.filter = "none";
+    bctx.restore();
+  }
+
+  function drawIcon(c, id, cx, cy) {
+    const P = Math.PI;
+    c.save();
+    c.translate(cx - 12, cy - 12);
+    c.beginPath();
+    if (id === "flight") {
+      // Material FlightIcon (verbatim from Kyant0 BottomTabsContent)
+      c.moveTo(21, 16);
+      c.lineTo(21, 14);
+      c.lineTo(13, 9);
+      c.lineTo(13, 3.5);
+      c.bezierCurveTo(13, 2.67, 12.33, 2, 11.5, 2);
+      c.bezierCurveTo(10.67, 2, 10, 2.67, 10, 3.5);
+      c.lineTo(10, 9);
+      c.lineTo(2, 14);
+      c.lineTo(2, 16);
+      c.lineTo(10, 13.5);
+      c.lineTo(10, 19);
+      c.lineTo(8, 20.5);
+      c.lineTo(8, 22);
+      c.lineTo(11.5, 21);
+      c.lineTo(15, 22);
+      c.lineTo(15, 20.5);
+      c.lineTo(13, 19);
+      c.lineTo(13, 13.5);
+      c.closePath();
+      c.fill();
+    } else if (id === "energy") {
+      c.moveTo(12, 2.35);
+      c.arcTo(12.6, 2.35, 21.5, 10.2, 1.2);
+      c.arcTo(21.5, 10.4, 21.5, 12.1, 1.05);
+      c.arcTo(21.5, 12.1, 19.5, 12.1, 1.05);
+      c.lineTo(19.5, 12.1);
+      c.arcTo(19.5, 21, 17.75, 21, 1.75);
+      c.arcTo(4.5, 21, 4.5, 12.1, 1.75);
+      c.lineTo(4.5, 12.1);
+      c.arcTo(2.5, 12.1, 2.5, 10.4, 1.05);
+      c.arcTo(2.5, 10.2, 12, 2.35, 1.05);
+      c.closePath();
+      c.moveTo(9.75, 13.5);
+      c.arcTo(15.25, 13.5, 15.25, 19.5, 1);
+      c.lineTo(15.25, 19.5);
+      c.lineTo(8.75, 19.5);
+      c.arcTo(8.75, 13.5, 9.75, 13.5, 1);
+      c.closePath();
+      c.fill("evenodd");
+    } else if (id === "ledger") {
+      rrect(c, 4.25, 2.75, 15.5, 18.5, 2.55);
+      c.fill();
+      c.globalCompositeOperation = "destination-out";
+      rrect(c, 7.1, 7.6, 9.8, 1.8, 0.9); c.fill();
+      rrect(c, 7.1, 11.3, 9.8, 1.8, 0.9); c.fill();
+      rrect(c, 7.1, 15, 6.7, 1.8, 0.9); c.fill();
+      c.globalCompositeOperation = "source-over";
+    } else if (id === "vehicles") {
+      c.moveTo(7.65, 4.25);
+      c.lineTo(16.35, 4.25);
+      c.arcTo(18.55, 4.25, 20, 10.29, 2.4);
+      c.lineTo(20, 10.29);
+      c.arcTo(21.5, 11.1, 21.5, 12.7, 2.2);
+      c.arcTo(21.5, 18.35, 19.9, 18.35, 1.25);
+      c.lineTo(19.9, 19.65);
+      c.arc(18.45, 19.65, 1.45, 0, P, false);
+      c.lineTo(17, 18.35);
+      c.lineTo(7, 18.35);
+      c.lineTo(7, 19.65);
+      c.arc(5.55, 19.65, 1.45, 0, P, false);
+      c.lineTo(4.1, 18.35);
+      c.arcTo(2.5, 18.35, 2.5, 12.7, 1.25);
+      c.arcTo(2.5, 11.1, 4, 10.29, 2.2);
+      c.lineTo(4, 10.29);
+      c.arcTo(5.45, 4.25, 7.65, 4.25, 2.4);
+      c.closePath();
+      c.moveTo(8.12, 6.25);
+      c.lineTo(15.88, 6.25);
+      c.arcTo(16.95, 6.25, 17.85, 10.2, 1.1);
+      c.lineTo(17.85, 10.2);
+      c.lineTo(6.15, 10.2);
+      c.arcTo(7.05, 6.25, 8.12, 6.25, 1.1);
+      c.closePath();
+      c.moveTo(8.05, 13.7);
+      c.arc(6.6, 13.7, 1.45, 0, P * 2);
+      c.moveTo(18.85, 13.7);
+      c.arc(17.4, 13.7, 1.45, 0, P * 2);
+      c.fill("evenodd");
+    } else {
+      c.arc(12, 7.35, 4.15, 0, P * 2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(4.15, 19.6);
+      c.bezierCurveTo(4.15, 16.1, 7.6, 13.9, 12, 13.9);
+      c.bezierCurveTo(16.4, 13.9, 19.85, 16.1, 19.85, 19.6);
+      c.arcTo(19.85, 21.25, 18.2, 21.25, 1.65);
+      c.lineTo(5.8, 21.25);
+      c.arcTo(4.15, 21.25, 4.15, 19.6, 1.65);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+  }
+
+  function paintIconsLayer(targetCanvas, tinted) {
+    const sc = SCENES[sceneKey];
+    const m = getMetrics();
+    const c = targetCanvas.getContext("2d");
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+    c.scale(dpr, dpr);
+
+    const col = tinted ? sc.accent : (sc.isLight ? "#000000" : "#FFFFFF");
+    c.fillStyle = col;
+    c.strokeStyle = col;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = `500 11.5px -apple-system, "SF Pro Text", "PingFang SC", sans-serif`;
+
+    const midY = m.barY + m.barH * 0.5;
+    sc.tabs.forEach((t, i) => {
+      const cx = m.barX + BAR_PAD + (i + 0.5) * m.cellW;
+      drawIcon(c, t.id, cx, midY - 7.5);
+      c.fillText(t.label, cx, midY + 15.5);
+    });
+    c.restore();
+  }
+
+  const VERT = `
+    attribute vec2 aPos;
+    varying vec2 vUv;
+    void main() {
+      vUv = aPos * 0.5 + 0.5;
+      vUv.y = 1.0 - vUv.y;
+      gl_Position = vec4(aPos, 0.0, 1.0);
+    }
+  `;
+
+  // 1:1 Verbatim port of Kyant0/AndroidLiquidGlass:
+  // - Shaders.kt: sdRoundedRect, gradSdRoundedRect, circleMap, RoundedRectRefractionShaderString,
+  //   RoundedRectRefractionWithDispersionShaderString, DefaultHighlightShaderString
+  // - LiquidBottomTabs.kt: Layer 1 (outer 64dp Row), Layer 2 (56dp tabsBackdrop), Layer 3 (CombinedBackdrop droplet)
+  const FRAG = `
+    precision highp float;
+    varying vec2 vUv;
+
+    uniform sampler2D uBgSharp;
+    uniform sampler2D uBgBlur;
+    uniform sampler2D uIconsBase;
+    uniform sampler2D uIconsTint;
+
+    uniform vec2 uRes;
+    uniform vec2 uBarCenter;
+    uniform vec2 uBarHalf;     // 64dp outer bar half-size (with press swell)
+    uniform vec2 uTabsHalf;    // 56dp inner tabsBackdrop half-size
+    uniform vec2 uOrbCenter;
+    uniform vec2 uOrbHalf;
+    uniform float uTabCount;
+    uniform float uPanelOffset;
+
+    uniform float uPress;
+    uniform float uGlow;
+    uniform float uIsLight;
+    uniform vec3 uContainerRgb;
+    uniform float uContainerAlpha;
+    uniform float uOuterLens;
+    uniform float uRefHeight;
+    uniform float uRefAmount;
+    uniform float uChromatic;
+
+    // --- Verbatim Kyant0 Shaders.kt RoundedRectSDF ---
+    float sdRoundedRect(vec2 coord, vec2 halfSize, float radius) {
+      float r = min(radius, min(halfSize.x, halfSize.y));
+      vec2 cornerCoord = abs(coord) - (halfSize - vec2(r));
+      float outside = length(max(cornerCoord, 0.0)) - r;
+      float inside = min(max(cornerCoord.x, cornerCoord.y), 0.0);
+      return outside + inside;
+    }
+
+    vec2 gradSdRoundedRect(vec2 coord, vec2 halfSize, float radius) {
+      float r = min(radius, min(halfSize.x, halfSize.y));
+      vec2 cornerCoord = abs(coord) - (halfSize - vec2(r));
+      if (cornerCoord.x >= 0.0 || cornerCoord.y >= 0.0) {
+        vec2 m = max(cornerCoord, 0.0);
+        float l = length(m);
+        return l < 1e-4 ? vec2(0.0, sign(coord.y)) : sign(coord) * (m / l);
+      } else {
+        float gradX = step(cornerCoord.y, cornerCoord.x);
+        return sign(coord) * vec2(gradX, 1.0 - gradX);
+      }
+    }
+
+    float circleMap(float x) {
+      float cx = clamp(x, 0.0, 0.9999);
+      return 1.0 - sqrt(1.0 - cx * cx);
+    }
+
+    // --- Verbatim Kyant0 DefaultHighlightShaderString (angle = 45 deg, falloff = 1.0, BlendMode.Plus) ---
+    float defaultHighlightIntensity(vec2 centeredCoord, vec2 halfSize, float radius) {
+      float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
+      vec2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);
+      vec2 normal = vec2(0.70710678, 0.70710678); // cos(45°), sin(45°)
+      return pow(abs(dot(grad, normal)), 1.0);
+    }
+
+    vec4 texPx(sampler2D t, vec2 px) {
+      vec2 u = clamp(px / uRes, vec2(0.0005), vec2(0.9995));
+      return texture2D(t, u);
+    }
+
+    vec4 texIcon(sampler2D t, vec2 px) {
+      vec2 u = px / uRes;
+      if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) return vec4(0.0);
+      return texture2D(t, u);
+    }
+
+    // Kyant0 LocalLiquidBottomTabScale: lerp(1.0, 1.2, pressProgress) per tab cell
+    vec4 sampleScaledTintedIcon(vec2 spx, float iconScale) {
+      vec2 local = spx - vec2(uPanelOffset, 0.0);
+      float barW = uTabsHalf.x * 2.0;
+      float innerLeft = (uBarCenter.x - uTabsHalf.x) + 4.0;
+      float cellW = (barW - 8.0) / max(uTabCount, 1.0);
+      float idx = clamp(floor((local.x - innerLeft) / cellW), 0.0, uTabCount - 1.0);
+      vec2 cellC = vec2(innerLeft + (idx + 0.5) * cellW, uBarCenter.y);
+      vec2 scaled = cellC + (local - cellC) / iconScale;
+      if (abs(scaled.x - cellC.x) > cellW * 0.5) return vec4(0.0);
+      return texIcon(uIconsTint, scaled);
+    }
+
+    // Kyant0 InteractiveHighlight.kt (BlendMode.Plus: 0.08 * progress + smoothstep(minDim*1.5, minDim*0.75, dist) * 0.15 * progress)
+    vec3 applyInteractiveHighlight(vec3 col, vec2 px, float minDim, float progress) {
+      if (progress <= 0.001) return col;
+      float radius = minDim * 1.5;
+      float dist = length(px - uOrbCenter);
+      float intensity = smoothstep(radius, radius * 0.5, dist);
+      float add = (0.08 + 0.15 * intensity) * progress;
+      return clamp(col + vec3(add), 0.0, 1.0);
+    }
+
+    // --- Verbatim Kyant0 LiquidBottomTabs.kt Layer 1: Outer 64dp Row ---
+    vec3 evalOuterBar(vec2 px, vec2 barC) {
+      vec2 centered = px - barC;
+      float radius = uBarHalf.y;
+      float sd = sdRoundedRect(centered, uBarHalf, radius);
+      vec2 sampleCoord = px;
+      if (uOuterLens > 0.01 && -sd < uOuterLens) {
+        float sdc = min(sd, 0.0);
+        float d = circleMap(1.0 - (-sdc) / uOuterLens) * (-uOuterLens);
+        float gradRadius = min(radius * 1.5, min(uBarHalf.x, uBarHalf.y));
+        vec2 grad = normalize(gradSdRoundedRect(centered, uBarHalf, gradRadius));
+        sampleCoord = px + d * grad;
+      }
+      vec3 col = texPx(uBgBlur, sampleCoord).rgb;
+      // onDrawSurface: drawRect(containerColor)
+      col = mix(col, uContainerRgb, uContainerAlpha);
+      // Highlight.Default (width = 0.5dp, blur = 0.25dp, color = White @ 0.5, BlendMode.Plus)
+      float stroke = smoothstep(0.9, 0.0, max(0.0, -sd));
+      float hl = defaultHighlightIntensity(centered, uBarHalf, radius);
+      col = clamp(col + vec3(0.5) * stroke * hl, 0.0, 1.0);
+      // InteractiveHighlight.modifier
+      col = applyInteractiveHighlight(col, px, uBarHalf.y * 2.0, uGlow);
+      // Base content icons
+      vec4 ico = texIcon(uIconsBase, px - vec2(uPanelOffset, 0.0));
+      return col * (1.0 - ico.a) + ico.rgb;
+    }
+
+    // --- Verbatim Kyant0 LiquidBottomTabs.kt Layer 2 + rememberCombinedBackdrop(backdrop, tabsBackdrop) ---
+    // Draws sharp backdrop first, then 56dp tabsBackdrop capsule on top!
+    vec3 evalCombinedBackdrop(vec2 spx, vec2 barC, float p, float iconScale) {
+      // backdrop1: raw unblurred page backdrop
+      vec3 baseBackdrop = texPx(uBgSharp, spx).rgb;
+
+      // backdrop2: 56dp tabsBackdrop Row
+      vec2 centered = spx - barC;
+      float radius = uTabsHalf.y;
+      float sd = sdRoundedRect(centered, uTabsHalf, radius);
+      float mask = 1.0 - smoothstep(-0.75, 0.75, sd);
+      if (mask <= 0.001) {
+        return baseBackdrop;
+      }
+
+      // tabsBackdrop effects: vibrancy() + blur(8dp) + lens(24dp * progress, 24dp * progress)
+      vec2 sampleCoord = spx;
+      float innerLens = uOuterLens * p;
+      if (innerLens > 0.01 && -sd < innerLens) {
+        float sdc = min(sd, 0.0);
+        float d = circleMap(1.0 - (-sdc) / innerLens) * (-innerLens);
+        float gradRadius = min(radius * 1.5, min(uTabsHalf.x, uTabsHalf.y));
+        vec2 grad = normalize(gradSdRoundedRect(centered, uTabsHalf, gradRadius));
+        sampleCoord = spx + d * grad;
+      }
+      vec3 tabsCol = texPx(uBgBlur, sampleCoord).rgb;
+      // onDrawSurface: drawRect(containerColor)
+      tabsCol = mix(tabsCol, uContainerRgb, uContainerAlpha);
+      // highlight: Highlight.Default.copy(alpha = progress)
+      if (p > 0.001) {
+        float stroke = smoothstep(0.9, 0.0, max(0.0, -sd));
+        float hl = defaultHighlightIntensity(centered, uTabsHalf, radius);
+        tabsCol = clamp(tabsCol + vec3(0.5 * p) * stroke * hl, 0.0, 1.0);
+      }
+      // InteractiveHighlight.modifier
+      tabsCol = applyInteractiveHighlight(tabsCol, spx, uTabsHalf.y * 2.0, uGlow);
+      // Tinted + scaled (1.0 -> 1.2) content icons
+      vec4 ico = sampleScaledTintedIcon(spx, iconScale);
+      tabsCol = tabsCol * (1.0 - ico.a) + ico.rgb;
+
+      return mix(baseBackdrop, tabsCol, mask);
+    }
+
+    void main() {
+      vec2 px = vUv * uRes;
+      float p = clamp(uPress, 0.0, 1.0);
+      float iconScale = mix(1.0, 1.2, p);
+      vec2 barC = uBarCenter + vec2(uPanelOffset, 0.0);
+
+      // 0. Scene backdrop
+      vec3 col = texPx(uBgSharp, px).rgb;
+
+      // 1. Outer 64dp TabBar shadow (Shadow.Default: radius=24dp, offset=(0,4dp), Black@0.10)
+      float dBar = sdRoundedRect(px - barC, uBarHalf, uBarHalf.y);
+      float barMask = 1.0 - smoothstep(-0.75, 0.75, dBar);
+      float barShadow = (1.0 - smoothstep(-2.0, 24.0, sdRoundedRect(px - (barC + vec2(0.0, 4.0)), uBarHalf, uBarHalf.y))) * 0.14;
+      col = mix(col, vec3(0.0), barShadow * (1.0 - barMask));
+
+      if (barMask > 0.001) {
+        col = mix(col, evalOuterBar(px, barC), barMask);
+      }
+
+      // 2. Moving Droplet Box (height 56dp -> 78dp)
+      vec2 orbCentered = px - uOrbCenter;
+      float orbR = uOrbHalf.y;
+      float dOrb = sdRoundedRect(orbCentered, uOrbHalf, orbR);
+      float orbMask = 1.0 - smoothstep(-0.75, 0.75, dOrb);
+
+      // Shadow(alpha = progress): radius=24dp, offset=(0,4dp), Black@0.10 * p
+      if (p > 0.001) {
+        float orbShad = (1.0 - smoothstep(-2.0, 24.0, sdRoundedRect(px - (uOrbCenter + vec2(0.0, 4.0)), uOrbHalf, orbR))) * (0.14 * p);
+        col = mix(col, vec3(0.0), orbShad * (1.0 - orbMask));
+      }
+
+      if (orbMask > 0.001) {
+        // --- Verbatim Kyant0 RoundedRectRefractionWithDispersionShaderString ---
+        float refH = uRefHeight * p;
+        float refA = uRefAmount * p;
+        vec3 orbCol;
+
+        if (refH <= 0.01 || refA <= 0.01 || -dOrb >= refH) {
+          orbCol = evalCombinedBackdrop(px, barC, p, iconScale);
+        } else {
+          float sd = min(dOrb, 0.0);
+          float d = circleMap(1.0 - (-sd) / refH) * (-refA);
+          float gradRadius = min(orbR * 1.5, min(uOrbHalf.x, uOrbHalf.y));
+          vec2 grad = normalize(gradSdRoundedRect(orbCentered, uOrbHalf, gradRadius));
+
+          vec2 refractedCoord = px + d * grad;
+          // Exact Kyant0 Shaders.kt line 122 dispersion formula!
+          float dispersionIntensity = uChromatic * ((orbCentered.x * orbCentered.y) / (uOrbHalf.x * uOrbHalf.y));
+          vec2 dispersedCoord = d * grad * dispersionIntensity;
+
+          vec3 cRed    = evalCombinedBackdrop(refractedCoord + dispersedCoord, barC, p, iconScale);
+          vec3 cOrange = evalCombinedBackdrop(refractedCoord + dispersedCoord * (2.0 / 3.0), barC, p, iconScale);
+          vec3 cYellow = evalCombinedBackdrop(refractedCoord + dispersedCoord * (1.0 / 3.0), barC, p, iconScale);
+          vec3 cGreen  = evalCombinedBackdrop(refractedCoord, barC, p, iconScale);
+          vec3 cCyan   = evalCombinedBackdrop(refractedCoord - dispersedCoord * (1.0 / 3.0), barC, p, iconScale);
+          vec3 cBlue   = evalCombinedBackdrop(refractedCoord - dispersedCoord * (2.0 / 3.0), barC, p, iconScale);
+          vec3 cPurple = evalCombinedBackdrop(refractedCoord - dispersedCoord, barC, p, iconScale);
+
+          orbCol = vec3(
+            (cRed.r + cOrange.r + cYellow.r) / 3.5 + cPurple.r / 7.0,
+            cOrange.g / 7.0 + (cYellow.g + cGreen.g + cCyan.g) / 3.5,
+            (cCyan.b + cBlue.b + cPurple.b) / 3.0
+          );
+        }
+
+        // onDrawSurface (LiquidBottomTabs.kt lines 277-282 VERBATIM):
+        // drawRect(isLightTheme ? Black@0.1 : White@0.1, alpha = 1 - p)
+        vec3 restTint = uIsLight > 0.5 ? vec3(0.0) : vec3(1.0);
+        orbCol = mix(orbCol, restTint, 0.10 * (1.0 - p));
+        // drawRect(Black, alpha = 0.03 * p)
+        orbCol = mix(orbCol, vec3(0.0), 0.03 * p);
+
+        // InnerShadow(radius = 8dp * p, offset = (0, 8dp * p), Black @ 0.15, alpha = p)
+        if (p > 0.001) {
+          float inR = 8.0 * p;
+          float dInShad = sdRoundedRect(orbCentered - vec2(0.0, inR * 0.5), uOrbHalf, orbR);
+          float inAmt = smoothstep(inR, 0.0, max(0.0, -dInShad)) * 0.15 * p;
+          orbCol = mix(orbCol, vec3(0.0), inAmt);
+
+          // Highlight.Default.copy(alpha = p): width = 0.5dp, angle = 45°, falloff = 1.0, White @ 0.5 * p, Plus
+          float stroke = smoothstep(0.9, 0.0, max(0.0, -dOrb));
+          float hl = defaultHighlightIntensity(orbCentered, uOrbHalf, orbR);
+          orbCol = clamp(orbCol + vec3(0.5 * p) * stroke * hl, 0.0, 1.0);
+        }
+
+        col = mix(col, orbCol, orbMask);
+      }
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(prog, "aPos");
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const U = {};
+  [
+    "uBgSharp", "uBgBlur", "uIconsBase", "uIconsTint",
+    "uRes", "uBarCenter", "uBarHalf", "uTabsHalf", "uOrbCenter", "uOrbHalf",
+    "uTabCount", "uPanelOffset", "uPress", "uGlow", "uIsLight",
+    "uContainerRgb", "uContainerAlpha", "uOuterLens", "uRefHeight", "uRefAmount", "uChromatic"
+  ].forEach((k) => { U[k] = gl.getUniformLocation(prog, k); });
+
+  function createTex(unit) {
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return t;
+  }
+
+  const texSharp = createTex(0);
+  const texBlur = createTex(1);
+  const texBase = createTex(2);
+  const texTint = createTex(3);
+  gl.uniform1i(U.uBgSharp, 0);
+  gl.uniform1i(U.uBgBlur, 1);
+  gl.uniform1i(U.uIconsBase, 2);
+  gl.uniform1i(U.uIconsTint, 3);
+
+  function upload(tex, unit, c, premult) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premult ? 1 : 0);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  }
+
+  function rebuildBackground() {
+    paintBackground();
+    upload(texSharp, 0, bgSharpC, false);
+    upload(texBlur, 1, bgVibrantBlurC, false);
+  }
+
+  function rebuildAll() {
+    rebuildBackground();
+    paintIconsLayer(iconsBaseC, false);
+    paintIconsLayer(iconsTintC, true);
+    upload(texBase, 2, iconsBaseC, true);
+    upload(texTint, 3, iconsTintC, true);
+  }
+
+  function renderFrame() {
+    const sc = SCENES[sceneKey];
+    const m = getMetrics();
+    const p = clamp(phys.pressProgress.v, 0, 1);
+
+    // LiquidBottomTabs.kt lines 90-96: panelOffset = 4dp * sign(frac) * EaseOut(|frac|)
+    const frac = clamp(phys.offsetAnim.v / m.barW, -1, 1);
+    const panelOffset = 4 * Math.sign(frac) * easeOut(Math.abs(frac));
+
+    // LiquidBottomTabs.kt lines 173-176: outer bar scale = lerp(1, 1 + 16dp / width, progress)
+    const barScale = 1 + (16 / m.barW) * p;
+
+    // LiquidBottomTabs.kt lines 269-273 VERBATIM: velocity jelly deformation
+    const velocity = phys.velocity.v / 10;
+    const effScaleX = phys.scaleX.v / (1 - clamp(velocity * 0.75, -0.2, 0.2));
+    const effScaleY = phys.scaleY.v * (1 - clamp(velocity * 0.25, -0.2, 0.2));
+
+    const orbW = m.cellW * effScaleX;
+    const orbH = m.innerH * effScaleY;
+    const ocx = m.barX + BAR_PAD + (phys.value.v + 0.5) * m.cellW + panelOffset;
+    const ocy = m.barY + m.barH * 0.5;
+
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(prog);
+    gl.uniform2f(U.uRes, STAGE_W, STAGE_H);
+    gl.uniform2f(U.uBarCenter, m.barX + m.barW * 0.5, ocy);
+    gl.uniform2f(U.uBarHalf, m.barW * 0.5 * barScale, m.barH * 0.5 * barScale);
+    gl.uniform2f(U.uTabsHalf, m.barW * 0.5, m.innerH * 0.5);
+    gl.uniform2f(U.uOrbCenter, ocx, ocy);
+    gl.uniform2f(U.uOrbHalf, orbW * 0.5, orbH * 0.5);
+    gl.uniform1f(U.uTabCount, sc.tabs.length);
+    gl.uniform1f(U.uPanelOffset, panelOffset);
+    gl.uniform1f(U.uPress, p);
+    gl.uniform1f(U.uGlow, clamp(phys.glow.v, 0, 1.2));
+    gl.uniform1f(U.uIsLight, sc.isLight ? 1 : 0);
+    gl.uniform3f(U.uContainerRgb, sc.containerRgb[0], sc.containerRgb[1], sc.containerRgb[2]);
+    gl.uniform1f(U.uContainerAlpha, opts.containerAlpha);
+    gl.uniform1f(U.uOuterLens, opts.outerLensDp);
+    gl.uniform1f(U.uRefHeight, opts.refHeightDp);
+    gl.uniform1f(U.uRefAmount, opts.refAmountDp);
+    gl.uniform1f(U.uChromatic, opts.chromatic);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    telemetryEl.textContent = `p ${p.toFixed(2)} · sx ${effScaleX.toFixed(2)} · sy ${effScaleY.toFixed(2)} · v ${phys.velocity.v.toFixed(1)}`;
+  }
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const rawDt = clamp((now - lastTs) / 1000, 0.002, 0.032);
+    lastTs = now;
+    const dt = slowMo ? rawDt * 0.35 : rawDt;
+
+    if (Math.abs(scrollVel) > 0.1) {
+      scrollY = clamp(scrollY + scrollVel * dt, 0, 140);
+      scrollVel *= Math.pow(0.05, dt);
+      rebuildBackground();
+    }
+
+    if (modeState === "live") {
+      const span = Math.max(1, SCENES[sceneKey].tabs.length - 1);
+      stepSpring(phys.value, phys.targetValue, 1000, 1.0, dt);
+
+      // Arrival-gated release (DampedDragAnimation.kt line 93)
+      if (!phys.dragging && phys.pendingRelease && now >= phys.minReleaseAt) {
+        if (Math.abs(phys.value.v - phys.targetValue) < span * 0.025) {
+          commitCollapse();
+        }
+      }
+
+      stepSpring(phys.pressProgress, phys.targetPress, 1000, 1.0, dt);
+      stepSpring(phys.scaleX, phys.targetScaleX, 250, 0.6, dt);
+      stepSpring(phys.scaleY, phys.targetScaleY, 250, 0.7, dt);
+
+      // Velocity spring (DampedDragAnimation.kt lines 104, 114-116, 122-128):
+      // During drag: targetVelocity = signed value.dv / span; during tap/release: targetVelocity = 0
+      const vSample = phys.dragging ? (phys.value.dv / span) : 0;
+      stepSpring(phys.velocity, vSample, 300, 0.5, dt);
+
+      if (!phys.dragging) {
+        stepSpring(phys.offsetAnim, phys.targetOffset, 300, 1.0, dt);
+      }
+      stepSpring(phys.glow, phys.targetGlow, 300, 0.5, dt);
+    }
+
+    renderFrame();
+    requestAnimationFrame(tick);
+  }
+
+  // Pointer interaction: drag on TabBar, or drag/wheel above TabBar to scroll page content behind it
+  let dragKind = null;
+  let downX = 0, downY = 0, lastX = 0, lastY = 0, moved = false;
+
+  function toStage(e) {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * STAGE_W,
+      y: ((e.clientY - r.top) / r.height) * STAGE_H
+    };
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    clearDemos();
+    if (modeState !== "live") setMode("live");
+    canvas.setPointerCapture(e.pointerId);
+    const pt = toStage(e);
+    const m = getMetrics();
+    downX = lastX = pt.x;
+    downY = lastY = pt.y;
+    moved = false;
+
+    if (pt.y >= m.barY - 14 && pt.y <= m.barY + m.barH + 14 && pt.x >= m.barX - 8 && pt.x <= m.barX + m.barW + 8) {
+      const hit = clamp(Math.floor((pt.x - (m.barX + BAR_PAD)) / m.cellW), 0, SCENES[sceneKey].tabs.length - 1);
+      const onIndicator = Math.abs(hit - phys.value.v) < 0.65;
+      dragKind = onIndicator ? "tab" : "tabTap";
+      if (onIndicator) {
+        phys.dragging = true;
+        press(true); // InteractiveHighlight + DampedDragAnimation.press() on indicator drag start
+      }
+    } else {
+      dragKind = "scroll";
+      scrollVel = 0;
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!dragKind) return;
+    const pt = toStage(e);
+    const m = getMetrics();
+    if (dragKind === "tab" || dragKind === "tabTap") {
+      const dx = pt.x - lastX;
+      if (Math.abs(pt.x - downX) > 4) {
+        if (dragKind === "tabTap") {
+          dragKind = "tab";
+          phys.dragging = true;
+          press(true);
+        }
+        moved = true;
+      }
+      const maxIdx = SCENES[sceneKey].tabs.length - 1;
+      if (moved) {
+        phys.targetValue = clamp(phys.targetValue + dx / m.cellW, 0, maxIdx);
+        phys.offsetAnim.v += dx;
+        phys.offsetAnim.dv = 0;
+      }
+      lastX = pt.x;
+    } else {
+      const dy = pt.y - lastY;
+      scrollY = clamp(scrollY - dy, 0, 140);
+      scrollVel = -dy * 12;
+      lastY = pt.y;
+      rebuildBackground();
+    }
+  });
+
+  function finishPointer(e) {
+    if (!dragKind) return;
+    const kind = dragKind;
+    dragKind = null;
+    if (kind === "tab" || kind === "tabTap") {
+      const m = getMetrics();
+      const pt = toStage(e);
+      const maxIdx = SCENES[sceneKey].tabs.length - 1;
+      phys.dragging = false;
+      phys.targetOffset = 0;
+      phys.targetGlow = 0;
+      if (!moved) {
+        const hit = clamp(Math.floor((pt.x - (m.barX + BAR_PAD)) / m.cellW), 0, maxIdx);
+        animateToValue(hit);
+      } else {
+        phys.targetValue = clamp(Math.round(phys.targetValue), 0, maxIdx);
+        release(16);
+      }
+    }
+  }
+
+  canvas.addEventListener("pointerup", finishPointer);
+  canvas.addEventListener("pointercancel", finishPointer);
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    scrollY = clamp(scrollY + e.deltaY * 0.35, 0, 140);
+    rebuildBackground();
+  }, { passive: false });
+
+  function setMode(next) {
+    clearDemos();
+    modeState = next;
+    document.querySelectorAll("#mode-seg button").forEach((b) => b.classList.toggle("active", b.dataset.mode === next));
+    if (next === "static") {
+      phys.dragging = false;
+      phys.value.v = phys.targetValue = 0;
+      phys.value.dv = 0;
+      phys.pressProgress.v = phys.targetPress = 0;
+      phys.scaleX.v = phys.targetScaleX = 1;
+      phys.scaleY.v = phys.targetScaleY = 1;
+      phys.velocity.v = phys.offsetAnim.v = phys.glow.v = 0;
+    } else if (next === "dynamic") {
+      phys.dragging = false;
+      phys.value.v = phys.targetValue = 1.48;
+      phys.value.dv = 0;
+      phys.pressProgress.v = phys.targetPress = 1;
+      phys.scaleX.v = phys.targetScaleX = PRESSED_SCALE;
+      phys.scaleY.v = phys.targetScaleY = PRESSED_SCALE;
+      phys.velocity.v = 0.6;
+      phys.offsetAnim.v = 48;
+      phys.glow.v = phys.targetGlow = 1;
+    }
+  }
+
+  document.querySelectorAll("#scene-seg button").forEach((b) => {
+    b.addEventListener("click", () => {
+      sceneKey = b.dataset.scene;
+      document.querySelectorAll("#scene-seg button").forEach((x) => x.classList.toggle("active", x === b));
+      rebuildAll();
+    });
+  });
+
+  document.querySelectorAll("#mode-seg button").forEach((b) => {
+    b.addEventListener("click", () => setMode(b.dataset.mode));
+  });
+
+  document.getElementById("btn-jump").addEventListener("click", () => {
+    setMode("live");
+    const target = phys.targetValue < 1.5 ? 3 : 0;
+    animateToValue(target);
+  });
+
+  document.getElementById("btn-drag").addEventListener("click", () => {
+    setMode("live");
+    phys.dragging = true;
+    press(true);
+    const steps = [0.2, 0.7, 1.35, 2.05, 2.55, 2.2];
+    steps.forEach((pos, idx) => {
+      demoTimers.push(setTimeout(() => {
+        phys.targetValue = pos;
+        phys.offsetAnim.v = (pos - 1.2) * 32;
+      }, idx * (slowMo ? 170 : 65)));
+    });
+    demoTimers.push(setTimeout(() => {
+      phys.dragging = false;
+      phys.targetValue = 2;
+      phys.targetOffset = 0;
+      phys.targetGlow = 0;
+      release(16);
+    }, steps.length * (slowMo ? 170 : 65) + 40));
+  });
+
+  document.getElementById("btn-press").addEventListener("click", () => {
+    setMode("live");
+    animateToValue(Math.round(phys.targetValue));
+  });
+
+  const btnSlow = document.getElementById("btn-slow");
+  btnSlow.addEventListener("click", () => {
+    slowMo = !slowMo;
+    btnSlow.classList.toggle("on", slowMo);
+    btnSlow.textContent = `0.35× 慢动作：${slowMo ? "开" : "关"}`;
+  });
+
+  function bindSlider(id, valId, fmt, onChange) {
+    const el = document.getElementById(id);
+    const out = document.getElementById(valId);
+    el.addEventListener("input", () => {
+      const v = parseFloat(el.value);
+      out.textContent = fmt(v);
+      onChange(v);
+    });
+  }
+  bindSlider("sl-blur", "val-blur", (v) => `${v.toFixed(1)}dp`, (v) => { opts.blurDp = v; rebuildBackground(); });
+  bindSlider("sl-outerlens", "val-outerlens", (v) => `${v.toFixed(1)}dp`, (v) => { opts.outerLensDp = v; });
+  bindSlider("sl-refh", "val-refh", (v) => `${v.toFixed(1)}dp`, (v) => { opts.refHeightDp = v; });
+  bindSlider("sl-refa", "val-refa", (v) => `${v.toFixed(1)}dp`, (v) => { opts.refAmountDp = v; });
+  bindSlider("sl-disp", "val-disp", (v) => v.toFixed(2), (v) => { opts.chromatic = v; });
+  bindSlider("sl-alpha", "val-alpha", (v) => v.toFixed(2), (v) => { opts.containerAlpha = v; });
+
+  rebuildAll();
+  setMode("live");
+  animateToValue(2);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,447 @@
+var dragThreshold = 8;
+var glMoveMinIntervalMs = 14;
+var glMoveMinDeltaPx = 2;
+
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
+function round(value, precision) {
+    return Math.round(value * precision) / precision;
+}
+
+function getTabs(state) {
+    return state.tabs && state.tabs.length ? state.tabs : ["home", "motion", "optics", "guide"];
+}
+
+function cacheNodes(owner, state) {
+    var tabs = getTabs(state);
+    var key = tabs.join(",");
+    if (state.nodes && state.nodesKey === key) return true;
+    var indicator = owner.selectComponent(".tab-indicator");
+    var body = owner.selectComponent(".tab-indicator-body");
+    var glow = owner.selectComponent(".tab-glow-spot");
+    if (!indicator || !body || !glow) return false;
+    var items = [];
+    var symbols = [];
+    for (var i = 0; i < tabs.length; i++) {
+        var item = owner.selectComponent("#tab-" + tabs[i]);
+        var symbol = owner.selectComponent(".tab-symbol-id-" + tabs[i]);
+        if (!item || !symbol) return false;
+        items.push(item);
+        symbols.push({ node: symbol });
+    }
+    state.nodesKey = key;
+    state.nodes = { indicator: indicator, body: { node: body }, glow: glow, items: items, symbols: symbols };
+    return true;
+}
+
+function isPressed(phase) {
+    return phase === "pressed" || phase === "dragging";
+}
+
+function isInteracting(phase) {
+    return isPressed(phase) || phase === "releasing";
+}
+
+function setPhase(state, phase) {
+    var previous = state.phase || "settled";
+    if (previous === phase) return;
+    state.phase = phase;
+    if (previous !== "pressed") state.bar.removeClass("tabbar-" + previous);
+    if (phase !== "pressed") state.bar.addClass("tabbar-" + phase);
+    if (isPressed(previous) !== isPressed(phase)) {
+        if (isPressed(phase)) state.bar.addClass("tabbar-pressed");
+        else state.bar.removeClass("tabbar-pressed");
+    }
+    if (isInteracting(previous) !== isInteracting(phase)) {
+        if (isInteracting(phase)) state.bar.addClass("tabbar-interacting");
+        else state.bar.removeClass("tabbar-interacting");
+    }
+}
+
+function setPreview(state, index) {
+    var previous = state.preview;
+    if (previous === index) return;
+    if (previous != null && state.nodes && state.nodes.items[previous]) {
+        state.nodes.items[previous].removeClass("tab-item-preview");
+    }
+    if (index != null && state.nodes && state.nodes.items[index]) {
+        state.nodes.items[index].addClass("tab-item-preview");
+    }
+    if (previous == null && index != null) state.bar.addClass("tabbar-previewing");
+    if (previous != null && index == null) state.bar.removeClass("tabbar-previewing");
+    state.preview = index;
+}
+
+function moveIndicator(state, progress) {
+    var position = progress == null ? null : round(progress * 100, 100);
+    if (state.position === position || (state.position == null && position == null)) return;
+    state.position = position;
+    if (!state.nodes) return;
+    var transform = position == null ? "" : "translate3d(" + position + "%, 0, 0)";
+    state.nodes.indicator.setStyle({ transform: transform });
+    state.nodes.glow.setStyle({ transform: transform });
+}
+
+function movePanel(state, offset) {
+    offset = round(offset, 100);
+    if ((state.panelOffset || 0) === offset) return;
+    state.panelOffset = offset;
+    state.bar.setStyle({ transform: offset ? "translate3d(" + offset + "px, 0, 0)" : "" });
+}
+
+function scale(layer, x, y) {
+    var previousX = layer.x || 1;
+    var previousY = layer.y || 1;
+    if (previousX === x && previousY === y) return;
+    var resting = x === 1 && y === 1;
+    if (!resting && Math.abs(previousX - x) < 0.002 && Math.abs(previousY - y) < 0.002) return;
+    layer.x = x;
+    layer.y = y;
+    layer.node.setStyle({ transform: resting ? "" : "scale3d(" + round(x, 1000) + ", " + round(y, 1000) + ", 1)" });
+}
+
+function stopTouch(owner, state) {
+    var touch = state.touch;
+    state.touch = null;
+    if (!touch) return;
+    if (touch.framePending && owner.cancelAnimationFrame) owner.cancelAnimationFrame(touch.frame);
+    movePanel(state, 0);
+    if (!state.nodes) return;
+    scale(state.nodes.body, 1, 1);
+    for (var i = 0; i < state.nodes.symbols.length; i++) scale(state.nodes.symbols[i], 1, 1);
+}
+
+function clearGesture(owner, state, returning) {
+    setPhase(state, returning ? "tapping" : "settled");
+    stopTouch(owner, state);
+    setPreview(state, null);
+    moveIndicator(state, null);
+    state.releasedTab = null;
+    state.tappedTab = null;
+}
+
+function sync(next, _previous, owner, bar) {
+    if (!next || !owner) return;
+    var state = owner.getState();
+    var nextTabs = next[6] && next[6].length ? next[6] : getTabs(state);
+    var nextTabsKey = nextTabs.join(",");
+    var reset = state.tab !== next[0] || state.token !== next[2] || state.tabsKey !== nextTabsKey;
+    state.bar = bar;
+    state.tab = next[0];
+    state.width = next[1];
+    state.token = next[2];
+    state.switching = next[3];
+    state.glActive = !!next[5];
+    state.tabs = nextTabs;
+    state.tabsKey = nextTabsKey;
+    if (reset) {
+        state.nodes = null;
+        clearGesture(owner, state, next[4]);
+        state.glTouch = null;
+        state.glSuppressTap = null;
+        state.glSuppressUntil = null;
+    } else if (state.switching && state.phase === "releasing") {
+        setPhase(state, "settled");
+    } else if (state.returning && !next[4] && state.phase === "tapping" && !state.tappedTab) {
+        setPhase(state, "settled");
+    }
+    state.returning = next[4];
+}
+
+function measureWidth(state, index) {
+    if (state.width > 0) return state.width;
+    var item = state.nodes.items[index];
+    var rect = item.getBoundingClientRect && item.getBoundingClientRect();
+    return rect && rect.width > 0 ? rect.width : 0;
+}
+
+function vertical(dx, dy) {
+    return Math.abs(dy) > dragThreshold && Math.abs(dy) >= Math.abs(dx);
+}
+
+function eventTime(event) {
+    var time = event.timeStamp;
+    return typeof time === "number" && isFinite(time) && time >= 0 ? time : null;
+}
+
+function sampleVelocity(touch, x, time) {
+    var elapsed = time != null && touch.time != null ? time - touch.time : 0;
+    if (elapsed > 0) {
+        var instant = (x - touch.lastX) / clamp(elapsed, 8, 48);
+        touch.velocity = 0.65 * touch.velocity + 0.35 * instant;
+    } else if (time == null || touch.time == null || elapsed < 0) {
+        touch.velocity = 0;
+    }
+    touch.lastX = x;
+    touch.time = time;
+}
+
+function stretchBody(state, touch) {
+    var stretch = touch.stretch;
+    scale(state.nodes.body, touch.edgeStretch / (1 - stretch), 1 - stretch / 3);
+}
+
+function decayStretch(owner, state, touch) {
+    if (!owner.requestAnimationFrame || touch.framePending || touch.stretch < 0.003) return;
+    touch.framePending = true;
+    touch.frame = owner.requestAnimationFrame(function () {
+        if (state.touch !== touch) return;
+        touch.framePending = false;
+        if (!touch.moved) {
+            touch.stretch *= 0.82;
+            if (touch.stretch < 0.003) touch.stretch = 0;
+            stretchBody(state, touch);
+        }
+        touch.moved = false;
+        decayStretch(owner, state, touch);
+    });
+}
+
+function drag(state, touch, dx, owner) {
+    var tabs = getTabs(state);
+    var lastIndex = Math.max(0, tabs.length - 1);
+    var width = touch.width;
+    var progress = touch.index + dx / width;
+    var bounded = clamp(progress, 0, lastIndex);
+    var overshoot = progress - bounded;
+    var reach = 0.22 * width;
+    var offset = Math.min(16, reach * (1 - 1 / ((Math.abs(overshoot) * width * 0.55) / reach + 1)));
+    moveIndicator(state, bounded + (overshoot < 0 ? -offset : offset) / width);
+
+    var fraction = clamp(dx / (width * tabs.length), -1, 1);
+    var remaining = 1 - Math.abs(fraction);
+    movePanel(state, (fraction < 0 ? -4 : 4) * (1 - remaining * remaining));
+    setPreview(state, Math.round(bounded));
+
+    for (var i = 0; i < tabs.length; i++) {
+        var weight = Math.max(0, 1 - Math.abs(progress - i));
+        var zoom = 1 + 0.1 * weight * weight;
+        scale(state.nodes.symbols[i], zoom, zoom);
+    }
+
+    touch.edgeStretch = 1 + Math.min(0.06, (0.5 * offset) / width);
+    touch.stretch = Math.min(0.1, Math.abs(touch.velocity) * 0.04);
+    if (touch.stretch < 0.003) touch.stretch = 0;
+    touch.moved = true;
+    stretchBody(state, touch);
+    decayStretch(owner, state, touch);
+}
+
+function start(event, owner) {
+    var state = owner.getState();
+    if (state.switching || state.releasedTab || state.tappedTab || !state.bar) return;
+    if (event.touches.length !== 1) {
+        if (state.glTouch) {
+            state.glTouch = null;
+            owner.callMethod("onGlTouchCancel", {});
+        }
+        if (state.touch) clearGesture(owner, state, false);
+        return;
+    }
+    var tabs = getTabs(state);
+    var index = tabs.indexOf(event.currentTarget.dataset.tab);
+    if (index < 0) return;
+    var finger = event.touches[0];
+    if (state.glActive) {
+        var ts = eventTime(event);
+        state.glSuppressTap = null;
+        state.glSuppressUntil = null;
+        state.glTouch = {
+            index: index,
+            x: finger.clientX,
+            y: finger.clientY,
+            id: finger.identifier,
+            moved: false,
+            lastSentX: finger.clientX,
+            lastSentTime: ts
+        };
+        owner.callMethod("onGlTouchStart", {
+            index: index,
+            clientX: finger.clientX,
+            time: ts
+        });
+        return;
+    }
+    if (tabs[index] !== state.tab || !cacheNodes(owner, state)) return;
+    if (state.touch) stopTouch(owner, state);
+    state.touch = {
+        index: index,
+        x: finger.clientX,
+        y: finger.clientY,
+        id: finger.identifier,
+        width: 0,
+        dragging: false,
+        lastX: finger.clientX,
+        time: eventTime(event),
+        velocity: 0
+    };
+    setPhase(state, "pressed");
+}
+
+function move(event, owner) {
+    var state = owner.getState();
+    if (state.glTouch) {
+        var glTouch = state.glTouch;
+        var glFinger = event.touches[0];
+        if (event.touches.length !== 1 || !glFinger || glFinger.identifier !== glTouch.id) {
+            state.glTouch = null;
+            owner.callMethod("onGlTouchCancel", {});
+            return;
+        }
+        var gdx = glFinger.clientX - glTouch.x;
+        var gdy = glFinger.clientY - glTouch.y;
+        if (!glTouch.moved && vertical(gdx, gdy)) {
+            state.glTouch = null;
+            owner.callMethod("onGlTouchCancel", {});
+            return;
+        }
+        var firstMove = false;
+        if (!glTouch.moved && Math.abs(gdx) > 4 && Math.abs(gdx) > Math.abs(gdy)) {
+            glTouch.moved = true;
+            firstMove = true;
+        }
+        if (glTouch.moved) {
+            var now = eventTime(event);
+            var elapsed =
+                now != null && glTouch.lastSentTime != null ? now - glTouch.lastSentTime : glMoveMinIntervalMs;
+            var deltaX = Math.abs(glFinger.clientX - glTouch.lastSentX);
+            // Coalesce high-frequency 120Hz touchmove bursts so the WeChat JS bridge never queues up lag.
+            if (firstMove || (elapsed >= glMoveMinIntervalMs && deltaX >= glMoveMinDeltaPx) || deltaX >= 10) {
+                glTouch.lastSentX = glFinger.clientX;
+                glTouch.lastSentTime = now;
+                owner.callMethod("onGlTouchMove", {
+                    clientX: glFinger.clientX,
+                    dx: gdx,
+                    time: now
+                });
+            }
+        }
+        return;
+    }
+    var touch = state.touch;
+    if (!touch) return;
+    var finger = event.touches[0];
+    if (event.touches.length !== 1 || finger.identifier !== touch.id) {
+        clearGesture(owner, state, false);
+        return;
+    }
+    var dx = finger.clientX - touch.x;
+    var dy = finger.clientY - touch.y;
+    if (vertical(dx, dy)) {
+        clearGesture(owner, state, false);
+        return;
+    }
+    if (!touch.dragging && (Math.abs(dx) <= dragThreshold || Math.abs(dx) <= Math.abs(dy))) {
+        sampleVelocity(touch, finger.clientX, eventTime(event));
+        return;
+    }
+    if (!touch.dragging) {
+        touch.dragging = true;
+        touch.width = measureWidth(state, touch.index);
+        setPhase(state, "dragging");
+    }
+    if (!touch.width) touch.width = state.width;
+    sampleVelocity(touch, finger.clientX, eventTime(event));
+    if (touch.width > 0) drag(state, touch, dx, owner);
+}
+
+function end(event, owner) {
+    var state = owner.getState();
+    var tabs = getTabs(state);
+    var lastIndex = Math.max(0, tabs.length - 1);
+    if (state.glTouch) {
+        var glTouch = state.glTouch;
+        state.glTouch = null;
+        var glFinger = event.changedTouches[0];
+        if (event.touches.length || !glFinger || glFinger.identifier !== glTouch.id) {
+            owner.callMethod("onGlTouchCancel", {});
+            return;
+        }
+        var ts = eventTime(event);
+        state.glSuppressTap = tabs[glTouch.index];
+        state.glSuppressUntil = ts != null ? ts + 350 : null;
+        owner.callMethod("onGlTouchEnd", {
+            moved: !!glTouch.moved,
+            index: glTouch.index,
+            clientX: glFinger.clientX,
+            dx: glTouch.moved ? glFinger.clientX - glTouch.x : 0,
+            time: ts,
+            token: state.token
+        });
+        return;
+    }
+    var touch = state.touch;
+    if (!touch) return;
+    var finger = event.changedTouches[0];
+    if (!touch.dragging || event.touches.length || !finger || finger.identifier !== touch.id) {
+        clearGesture(owner, state, false);
+        return;
+    }
+    var dx = finger.clientX - touch.x;
+    if (!touch.width) touch.width = measureWidth(state, touch.index);
+    if (!touch.width || vertical(dx, finger.clientY - touch.y)) {
+        clearGesture(owner, state, false);
+        return;
+    }
+    var time = eventTime(event);
+    var elapsed = time != null && touch.time != null ? time - touch.time : -1;
+    if (elapsed < 0) touch.velocity = 0;
+    else {
+        if (elapsed > 48) touch.velocity *= Math.pow(0.82, (elapsed - 48) / 16);
+        if (touch.lastX !== finger.clientX) sampleVelocity(touch, finger.clientX, time);
+    }
+    var progress = clamp(touch.index + dx / touch.width, 0, lastIndex);
+    var projection = clamp((touch.velocity / touch.width) * 120, -0.5, 0.5);
+    var index = clamp(Math.round(progress + projection), 0, lastIndex);
+    state.releasedTab = state.tab;
+    setPhase(state, "releasing");
+    stopTouch(owner, state);
+    setPreview(state, index);
+    moveIndicator(state, index);
+    owner.callMethod("commitDragSnap", { target: tabs[index], token: state.token });
+}
+
+function cancel(_event, owner) {
+    var state = owner.getState();
+    if (state.glTouch) {
+        state.glTouch = null;
+        owner.callMethod("onGlTouchCancel", {});
+    }
+    if (state.touch) clearGesture(owner, state, false);
+}
+
+function tap(event, owner) {
+    var state = owner.getState();
+    var tabs = getTabs(state);
+    var tab = event.currentTarget.dataset.tab;
+    var index = tabs.indexOf(tab);
+    if (!state.bar || state.switching || tab === state.releasedTab || index < 0 || tab === state.tappedTab) return;
+    if (state.glActive) {
+        var tapTs = eventTime(event);
+        if (
+            state.glSuppressTap === tab &&
+            (tapTs == null || state.glSuppressUntil == null || tapTs <= state.glSuppressUntil)
+        ) {
+            state.glSuppressTap = null;
+            state.glSuppressUntil = null;
+            return;
+        }
+        state.glSuppressTap = null;
+        state.glSuppressUntil = null;
+        owner.callMethod("changeTab", { currentTarget: { dataset: { tab: tab } }, token: state.token });
+        return;
+    }
+    if ((tab !== state.tab || state.tappedTab) && cacheNodes(owner, state)) {
+        setPhase(state, "tapping");
+        stopTouch(owner, state);
+        setPreview(state, index);
+        moveIndicator(state, index);
+        state.releasedTab = null;
+        state.tappedTab = tab;
+    }
+    owner.callMethod("changeTab", { currentTarget: { dataset: { tab: tab } }, token: state.token });
+}
+
+module.exports = { sync: sync, start: start, move: move, end: end, cancel: cancel, tap: tap };

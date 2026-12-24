@@ -1,0 +1,124 @@
+var dragThreshold = 4;
+var verticalThreshold = 8;
+
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
+function showPane(owner, state, nextTab) {
+    var prevTab = state.visibleTab;
+    if (prevTab === nextTab) return;
+    if (prevTab) {
+        var prevNode = owner.selectComponent("#shell-pane-" + prevTab);
+        if (prevNode) {
+            prevNode.removeClass("is-active");
+            prevNode.addClass("is-hidden");
+        }
+    }
+    var nextNode = owner.selectComponent("#shell-pane-" + nextTab);
+    if (nextNode) {
+        nextNode.removeClass("is-hidden");
+        nextNode.addClass("is-active");
+        state.visibleTab = nextTab;
+    }
+}
+
+function sync(next, _prev, owner) {
+    if (!next || !owner) return;
+    var state = owner.getState();
+    var activeTab = next[0] || "home";
+    state.mounted = next[1] || {};
+    state.dockLeft = next[2] || 0;
+    state.dockTop = next[3] || 0;
+    state.dockWidth = next[4] || 0;
+    state.dockHeight = next[5] || 0;
+    state.inert = !!next[6];
+    state.tabs = next[7] && next[7].length ? next[7] : ["home", "motion", "optics", "guide"];
+    if (!state.visibleTab) {
+        state.visibleTab = activeTab;
+    } else if (state.visibleTab !== activeTab) {
+        showPane(owner, state, activeTab);
+    }
+}
+
+function dockStart(event, owner) {
+    var state = owner.getState();
+    state.touch = null;
+    if (state.inert || !state.dockWidth || !state.dockHeight) return;
+    if (!event.touches || event.touches.length !== 1) return;
+    var tabs = state.tabs || [];
+    if (!tabs.length) return;
+    var f = event.touches[0];
+    var x = f.clientX;
+    var y = f.clientY;
+    if (
+        x < state.dockLeft ||
+        x > state.dockLeft + state.dockWidth ||
+        y < state.dockTop ||
+        y > state.dockTop + state.dockHeight
+    ) {
+        return;
+    }
+    var slotW = state.dockWidth / tabs.length;
+    var idx = clamp(Math.floor((x - state.dockLeft) / slotW), 0, tabs.length - 1);
+    state.touch = {
+        id: f.identifier,
+        x: x,
+        y: y,
+        idx: idx,
+        moved: false
+    };
+}
+
+function dockMove(event, owner) {
+    var state = owner.getState();
+    var t = state.touch;
+    if (!t) return;
+    if (!event.touches || event.touches.length !== 1) {
+        state.touch = null;
+        return;
+    }
+    var f = event.touches[0];
+    if (f.identifier !== t.id) {
+        state.touch = null;
+        return;
+    }
+    var dx = f.clientX - t.x;
+    var dy = f.clientY - t.y;
+    if (!t.moved && Math.abs(dy) > verticalThreshold && Math.abs(dy) >= Math.abs(dx)) {
+        state.touch = null;
+        return;
+    }
+    if (!t.moved && Math.abs(dx) > dragThreshold && Math.abs(dx) > Math.abs(dy)) {
+        t.moved = true;
+    }
+}
+
+function dockEnd(event, owner) {
+    var state = owner.getState();
+    var t = state.touch;
+    state.touch = null;
+    if (!t || t.moved || state.inert) return;
+    if (event.touches && event.touches.length > 0) return;
+    var f = event.changedTouches && event.changedTouches[0];
+    if (!f || f.identifier !== t.id) return;
+    var tabs = state.tabs || [];
+    var targetTab = tabs[t.idx];
+    if (!targetTab || targetTab === state.visibleTab) return;
+    if (!state.mounted || !state.mounted[targetTab]) return;
+    // Zero-IPC same-frame view-layer pane swap before AppService setData arrives.
+    showPane(owner, state, targetTab);
+}
+
+function dockCancel(_event, owner) {
+    var state = owner.getState();
+    state.touch = null;
+}
+
+module.exports = {
+    sync: sync,
+    dockStart: dockStart,
+    dockMove: dockMove,
+    dockEnd: dockEnd,
+    dockCancel: dockCancel
+};

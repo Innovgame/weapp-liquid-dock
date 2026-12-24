@@ -1,0 +1,19 @@
+{
+    "pages": ["pages/index/index"],
+    "window": {
+        "navigationBarTitleText": "Liquid Dock",
+        "navigationStyle": "default",
+        "navigationBarBackgroundColor": "@pageBg",
+        "navigationBarTextStyle": "@navText",
+        "backgroundColor": "@pageBg",
+        "backgroundColorTop": "@pageBg",
+        "backgroundColorBottom": "@pageBg",
+        "backgroundTextStyle": "@backgroundText"
+    },
+    "style": "v2",
+    "renderer": "webview",
+    "lazyCodeLoading": "requiredComponents",
+    "sitemapLocation": "sitemap.json",
+    "darkmode": true,
+    "themeLocation": "theme.json"
+}

@@ -1,0 +1,224 @@
+<wxs
+    module="gesture"
+    src="./gesture.wxs"
+/>
+<view class="{{appearanceClasses}} dock {{sheetCount > 0 ? 'dock-hidden' : ''}}">
+    <block wx:if="{{showAction && (quickOpen || quickClosing)}}">
+        <view
+            class="quick-backdrop {{quickClosing ? 'quick-backdrop-closing' : ''}}"
+            catchtap="closeQuick"
+            catchtouchmove="stop"
+            aria-hidden="true"
+        />
+        <view
+            class="quick-menu {{quickClosing ? 'quick-menu-closing' : ''}}"
+            aria-role="dialog"
+            aria-label="快捷操作"
+        >
+            <view
+                wx:if="{{quickMenu.cloudItems && quickMenu.cloudItems.length}}"
+                class="qm-cloud-section"
+                aria-role="group"
+                aria-label="{{quickMenu.cloudTitle}}"
+            >
+                <text class="qm-cloud-label">{{quickMenu.cloudTitle}}</text>
+                <view class="qm-cloud-grid">
+                    <button
+                        wx:for="{{quickMenu.cloudItems}}"
+                        wx:key="id"
+                        class="ld-button quick-menu-action qm-micro-pill qm-cloud-idx-{{index}}"
+                        data-action="{{item.id}}"
+                        data-label="{{item.label}}"
+                        bindtap="selectQuick"
+                        hover-class="qm-pill-pressed"
+                        hover-start-time="0"
+                        hover-stay-time="90"
+                    >
+                        <view
+                            class="qm-micro-dot qm-dot-{{item.dotTone}}"
+                            aria-hidden="true"
+                        />
+                        <!-- prettier-ignore -->
+                        <text class="quick-menu-label">{{item.label}}</text>
+                    </button>
+                </view>
+            </view>
+
+            <view
+                class="qm-main-stack"
+                aria-role="group"
+                aria-label="高频操作"
+            >
+                <button
+                    wx:for="{{quickMenu.stackItems}}"
+                    wx:key="id"
+                    class="ld-button quick-menu-action qm-pill qm-pill-stack-{{index}}"
+                    data-action="{{item.id}}"
+                    data-label="{{item.label}}"
+                    bindtap="selectQuick"
+                    hover-class="qm-pill-pressed"
+                    hover-start-time="0"
+                    hover-stay-time="90"
+                >
+                    <view
+                        class="qm-pill-icon qm-icon-{{item.iconTone}}"
+                        aria-hidden="true"
+                    >
+                        <view class="icon icon-{{item.icon}}" />
+                    </view>
+                    <!-- prettier-ignore -->
+                    <text class="quick-menu-label qm-pill-title">{{item.label}}</text>
+                    <!-- prettier-ignore -->
+                    <text wx:if="{{item.subtitle}}" class="qm-pill-sub">{{item.subtitle}}</text>
+                </button>
+
+                <view
+                    wx:if="{{quickMenu.pairItems && quickMenu.pairItems.length}}"
+                    class="qm-bill-pair"
+                    aria-role="group"
+                    aria-label="双列快捷操作"
+                >
+                    <button
+                        wx:for="{{quickMenu.pairItems}}"
+                        wx:key="id"
+                        class="ld-button quick-menu-action qm-pill {{item.variant === 'dark' ? 'qm-pill-dark' : 'qm-pill-pair-left'}}"
+                        data-action="{{item.id}}"
+                        data-label="{{item.label}}"
+                        bindtap="selectQuick"
+                        hover-class="qm-pill-pressed"
+                        hover-start-time="0"
+                        hover-stay-time="90"
+                    >
+                        <view
+                            class="qm-pill-icon {{item.variant === 'dark' ? 'qm-icon-inv' : 'qm-pill-icon-sm qm-icon-' + item.iconTone}}"
+                            aria-hidden="true"
+                        >
+                            <view class="icon icon-{{item.icon}}" />
+                        </view>
+                        <!-- prettier-ignore -->
+                        <text class="quick-menu-label qm-pill-title">{{item.label}}</text>
+                    </button>
+                </view>
+
+                <button
+                    wx:if="{{quickMenu.primaryAction}}"
+                    class="ld-button quick-menu-action qm-pill qm-pill-primary"
+                    data-action="{{quickMenu.primaryAction.id}}"
+                    data-label="{{quickMenu.primaryAction.label}}"
+                    bindtap="selectQuick"
+                    hover-class="qm-pill-pressed"
+                    hover-start-time="0"
+                    hover-stay-time="90"
+                >
+                    <view
+                        class="qm-pill-icon qm-icon-on-primary"
+                        aria-hidden="true"
+                    >
+                        <view class="icon icon-{{quickMenu.primaryAction.icon}}" />
+                    </view>
+                    <!-- prettier-ignore -->
+                    <text class="quick-menu-label qm-pill-title">{{quickMenu.primaryAction.label}}</text>
+                </button>
+            </view>
+        </view>
+        <button
+            class="ld-button quick-close-orb {{quickClosing ? 'is-closing' : 'is-open'}}"
+            aria-expanded="{{quickOpen}}"
+            aria-label="关闭快捷操作"
+            bindtap="toggleQuick"
+            hover-class="quick-plus-pressed"
+            hover-start-time="0"
+            hover-stay-time="90"
+        >
+            <view
+                class="icon icon-plus"
+                aria-hidden="true"
+            />
+        </button>
+    </block>
+    <view
+        class="phone-nav-scrim"
+        aria-hidden="true"
+    />
+    <view
+        class="phone-nav {{showAction ? '' : 'phone-nav-no-action'}} {{webglReady ? 'phone-nav-gl' : ''}} {{quickOpen || quickClosing ? 'phone-nav-quick' : ''}} {{quickOpen ? 'phone-nav-quick-open' : ''}}"
+        aria-role="navigation"
+        aria-label="主导航栏"
+    >
+        <view
+            class="tab-set tabbar-settled {{webglReady ? 'tab-set-gl' : ''}} {{quickOpen || sheetCount > 0 ? 'tab-set-inert' : ''}}"
+            style="--tab-count:{{tabs.length}};--tab-index:{{activeIndex}};"
+            aria-role="tablist"
+            aria-label="主页面切换"
+            aria-hidden="{{quickOpen || sheetCount > 0}}"
+            prop="{{[activeTab,tabWidth,resetSeq,quickOpen || sheetCount > 0,false,webglReady,tabIds]}}"
+            change:prop="{{gesture.sync}}"
+        >
+            <view
+                class="tab-glow"
+                aria-hidden="true"
+            >
+                <view class="tab-glow-spot" />
+            </view>
+            <view
+                class="tab-indicator"
+                aria-hidden="true"
+            >
+                <view class="tab-indicator-body" />
+            </view>
+            <button
+                wx:for="{{tabs}}"
+                wx:key="id"
+                class="ld-button tab-item {{activeTab === item.id ? 'tab-active' : ''}}"
+                id="tab-{{item.id}}"
+                data-tab="{{item.id}}"
+                aria-role="tab"
+                aria-selected="{{activeTab === item.id}}"
+                aria-label="{{item.label}}"
+                hover-class="{{webglReady || activeTab === item.id ? 'none' : 'tab-item-pressing'}}"
+                hover-start-time="0"
+                hover-stay-time="90"
+                bindtap="{{gesture.tap}}"
+                bindtouchstart="{{gesture.start}}"
+                bindtouchmove="{{gesture.move}}"
+                bindtouchend="{{gesture.end}}"
+                bindtouchcancel="{{gesture.cancel}}"
+            >
+                <view
+                    class="tab-symbol tab-symbol-id-{{item.id}} tab-icon-{{item.icon}}"
+                    aria-hidden="true"
+                >
+                    <view class="tab-icon-default" />
+                    <view class="tab-icon-active" />
+                </view>
+                <text class="tab-item-label">{{item.label}}</text>
+            </button>
+        </view>
+        <block wx:if="{{showAction}}">
+            <view
+                class="quick-plus-shell"
+                aria-hidden="true"
+            />
+            <button
+                class="ld-button quick-plus {{quickOpen ? 'quick-plus-open' : ''}}"
+                aria-expanded="{{quickOpen}}"
+                aria-label="{{quickOpen ? '关闭快捷操作' : '打开快捷操作'}}"
+                bindtap="toggleQuick"
+                hover-class="quick-plus-pressed"
+                hover-start-time="0"
+                hover-stay-time="90"
+            >
+                <view
+                    class="icon icon-plus"
+                    aria-hidden="true"
+                />
+            </button>
+        </block>
+        <canvas
+            type="webgl"
+            id="tab-liquid-gl"
+            class="tab-liquid-canvas {{webglReady ? 'tab-liquid-canvas-ready' : ''}}"
+            aria-hidden="true"
+        />
+    </view>
+</view>

@@ -1,0 +1,374 @@
+<wxs
+    module="shellWxs"
+    src="./shell.wxs"
+/>
+<view
+    class="{{appearanceClasses}} tab-shell"
+    prop="{{[activeTab, mounted, dockRect[0], dockRect[1], dockRect[2], dockRect[3], dockInert, tabIds]}}"
+    change:prop="{{shellWxs.sync}}"
+>
+    <view class="tab-shell-stage">
+        <!-- Pane 1: Home / Interactive Showcase -->
+        <view
+            id="shell-pane-home"
+            class="tab-shell-pane {{activeTab === 'home' ? 'is-active' : 'is-hidden'}}"
+            aria-hidden="{{activeTab !== 'home'}}"
+        >
+            <scroll-view
+                scroll-y
+                enhanced
+                show-scrollbar="{{false}}"
+                class="pane-scroll"
+            >
+                <view
+                    class="pane-inner"
+                    style="padding-top:{{topInset + 18}}px"
+                >
+                    <view class="hero-card">
+                        <text class="hero-eyebrow">WEAPP LIQUID DOCK · iOS 26</text>
+                        <text class="hero-title">液态玻璃悬浮底栏</text>
+                        <text class="hero-desc">
+                            1:1 WebGL 球面折射 · 7 谱段四角色散 · 6 通道果冻弹簧 · 右侧 + 键 Metaball 液桥融合与连续光学散焦浮层。
+                        </text>
+                        <view class="hero-badges">
+                            <text class="hero-badge">0-IPC WXS 秒切</text>
+                            <text class="hero-badge">静息 0 帧 rAF</text>
+                            <text class="hero-badge">深浅双色</text>
+                        </view>
+                    </view>
+
+                    <view class="panel-card">
+                        <text class="panel-title">实时调试面板</text>
+
+                        <view class="control-row">
+                            <text class="control-label">外观主题</text>
+                            <view class="segmented">
+                                <button
+                                    class="ld-button seg-btn {{theme === 'system' ? 'is-active' : ''}}"
+                                    data-value="system"
+                                    bindtap="setTheme"
+                                >跟随系统</button>
+                                <button
+                                    class="ld-button seg-btn {{theme === 'light' ? 'is-active' : ''}}"
+                                    data-value="light"
+                                    bindtap="setTheme"
+                                >浅色</button>
+                                <button
+                                    class="ld-button seg-btn {{theme === 'dark' ? 'is-active' : ''}}"
+                                    data-value="dark"
+                                    bindtap="setTheme"
+                                >深色</button>
+                            </view>
+                        </view>
+
+                        <view class="control-row">
+                            <text class="control-label">材质模式</text>
+                            <view class="segmented">
+                                <button
+                                    class="ld-button seg-btn {{material === 'glass' ? 'is-active' : ''}}"
+                                    data-value="glass"
+                                    bindtap="setMaterial"
+                                >液态玻璃 (WebGL)</button>
+                                <button
+                                    class="ld-button seg-btn {{material === 'solid' ? 'is-active' : ''}}"
+                                    data-value="solid"
+                                    bindtap="setMaterial"
+                                >实底降级 (DOM)</button>
+                            </view>
+                        </view>
+
+                        <view class="control-row">
+                            <text class="control-label">强调色</text>
+                            <view class="segmented">
+                                <button
+                                    class="ld-button seg-btn {{accent === 'blue' ? 'is-active' : ''}}"
+                                    data-value="blue"
+                                    bindtap="setAccent"
+                                >App Store 蓝</button>
+                                <button
+                                    class="ld-button seg-btn {{accent === 'coral' ? 'is-active' : ''}}"
+                                    data-value="coral"
+                                    bindtap="setAccent"
+                                >珊瑚橙</button>
+                                <button
+                                    class="ld-button seg-btn {{accent === 'emerald' ? 'is-active' : ''}}"
+                                    data-value="emerald"
+                                    bindtap="setAccent"
+                                >翡翠绿</button>
+                            </view>
+                        </view>
+
+                        <view class="control-row">
+                            <text class="control-label">右侧 + 液桥与浮层</text>
+                            <view class="segmented">
+                                <button
+                                    class="ld-button seg-btn {{showAction ? 'is-active' : ''}}"
+                                    bindtap="toggleActionFab"
+                                >{{showAction ? '已开启 · 点击隐藏' : '已隐藏 · 点击开启'}}</button>
+                            </view>
+                        </view>
+
+                        <view class="control-row">
+                            <text class="control-label">动态 Tab 数量</text>
+                            <view class="segmented">
+                                <button
+                                    class="ld-button seg-btn {{tabCount === 4 ? 'is-active' : ''}}"
+                                    data-value="4"
+                                    bindtap="setTabCount"
+                                >4 Tabs</button>
+                                <button
+                                    class="ld-button seg-btn {{tabCount === 3 ? 'is-active' : ''}}"
+                                    data-value="3"
+                                    bindtap="setTabCount"
+                                >3 Tabs</button>
+                            </view>
+                        </view>
+
+                        <view class="status-strip">
+                            <text class="status-label">最近快捷浮层回调</text>
+                            <text class="status-value">{{lastActionLabel}}</text>
+                        </view>
+                    </view>
+
+                    <view class="backdrop-swatch swatch-ocean">
+                        <text class="swatch-title">向上滚动体验玻璃穿透</text>
+                        <text class="swatch-body">
+                            底栏下方的高饱和渐变与大字号排版用于检验 backdrop-filter 磨砂融合，以及点击 + 后连续 blur(0 → 12px) 光学散焦效果。
+                        </text>
+                    </view>
+
+                    <view class="backdrop-swatch swatch-sunset">
+                        <text class="swatch-title">试试按住底栏向右拖向 + 球</text>
+                        <text class="swatch-body">
+                            当透明液滴滑过最右侧 Tab 并继续越界拉动时，WebGL 着色器会通过解析 smin 距离场与右侧 + 圆球自然融出液桥颈部与连续 45° 高光。
+                        </text>
+                    </view>
+                </view>
+            </scroll-view>
+        </view>
+
+        <!-- Pane 2: Motion / 6-Channel Spring Physics -->
+        <view
+            id="shell-pane-motion"
+            class="tab-shell-pane {{activeTab === 'motion' ? 'is-active' : 'is-hidden'}}"
+            aria-hidden="{{activeTab !== 'motion'}}"
+        >
+            <scroll-view
+                scroll-y
+                enhanced
+                show-scrollbar="{{false}}"
+                class="pane-scroll"
+            >
+                <view
+                    class="pane-inner"
+                    style="padding-top:{{topInset + 18}}px"
+                >
+                    <view class="section-head">
+                        <text class="section-eyebrow">SPRING PHYSICS</text>
+                        <text class="section-title">6 通道解耦果冻弹簧</text>
+                        <text class="section-desc">严格对齐 Kyant0 DampedDragAnimation + InteractiveHighlight 弹簧参数，全部交互 ≤ 680ms 归零停帧。</text>
+                    </view>
+
+                    <view class="metric-grid">
+                        <view class="metric-card">
+                            <text class="metric-name">pos · 位置追踪</text>
+                            <text class="metric-formula">k = 1000 · ζ = 1.0</text>
+                            <text class="metric-note">临界阻尼平滑滑行，拖拽携带 0.72× 手指甩动速度。</text>
+                        </view>
+                        <view class="metric-card">
+                            <text class="metric-name">bloom · 光学抬起</text>
+                            <text class="metric-formula">k = 1000 · ζ = 1.0</text>
+                            <text class="metric-note">瞬时展开透明凸镜，经位置到站门控后再柔和回落。</text>
+                        </view>
+                        <view class="metric-card">
+                            <text class="metric-name">scaleX / scaleY</text>
+                            <text class="metric-formula">k = 250 · ζ = 0.6 / 0.7</text>
+                            <text class="metric-note">X/Y 异相欠阻尼回弹至 78/56，形成真实水滴果冻晃动。</text>
+                        </view>
+                        <view class="metric-card">
+                            <text class="metric-name">squish · 速度形变</text>
+                            <text class="metric-formula">k = 300 · ζ = 0.5</text>
+                            <text class="metric-note">高速移动横向拉长、撞边/急停反向压缩，增强液态惯性。</text>
+                        </view>
+                        <view class="metric-card">
+                            <text class="metric-name">shellShift · 外栏视差</text>
+                            <text class="metric-formula">k = 300 · ζ = 1.0</text>
+                            <text class="metric-note">拖拽越界时外胶囊随手势产生 ±4px EaseOut 弹性牵引。</text>
+                        </view>
+                        <view class="metric-card">
+                            <text class="metric-name">glow · 随行聚光</text>
+                            <text class="metric-formula">k = 300 · ζ = 0.5</text>
+                            <text class="metric-note">InteractiveHighlight 径向光晕跟随透镜中心柔和明灭。</text>
+                        </view>
+                    </view>
+
+                    <view class="backdrop-swatch swatch-violet">
+                        <text class="swatch-title">4 种手势全部支持</text>
+                        <text class="swatch-body">
+                            1. 跨栏点按跳跃 · 2. 按住连续拖动 · 3. 快甩速度惯性换页 · 4. 重复点按当前 Tab 触发原地轻脉冲。
+                        </text>
+                    </view>
+                </view>
+            </scroll-view>
+        </view>
+
+        <!-- Pane 3: Optics / WebGL Shader Specimen -->
+        <view
+            id="shell-pane-optics"
+            class="tab-shell-pane {{activeTab === 'optics' ? 'is-active' : 'is-hidden'}}"
+            aria-hidden="{{activeTab !== 'optics'}}"
+        >
+            <scroll-view
+                scroll-y
+                enhanced
+                show-scrollbar="{{false}}"
+                class="pane-scroll"
+            >
+                <view
+                    class="pane-inner"
+                    style="padding-top:{{topInset + 18}}px"
+                >
+                    <view class="section-head">
+                        <text class="section-eyebrow">OPTICAL PIPELINE</text>
+                        <text class="section-title">WebGL 着色器与视觉验测</text>
+                        <text class="section-desc">单 Pass 全屏 SDF 片段着色器，无需 MSAA，2× Retina 纹理缓存跨实例复用。</text>
+                    </view>
+
+                    <view class="panel-card">
+                        <view class="spec-item">
+                            <text class="spec-key">静息早退（b ≤ 0.002）</text>
+                            <text class="spec-val">10% 胶囊表面着色，跳过折射与色散采样，零冗余 GPU 开销。</text>
+                        </view>
+                        <view class="spec-item">
+                            <text class="spec-key">凸镜折射 + 7 谱段色散</text>
+                            <text class="spec-val">circleMap 曲面位移 lens(10p, 14p)，液滴四角沿切向展开 7 谱段物理色散。</text>
+                        </view>
+                        <view class="spec-item">
+                            <text class="spec-key">Metaball 解析法线液桥</text>
+                            <text class="spec-val">平滑最小距离 smin(dP, dO, uMK) + 混合解析法线，融合场共享悬浮投影与二次衰减内阴影。</text>
+                        </view>
+                        <view class="spec-item">
+                            <text class="spec-key">连续散焦 &amp; 零跳字交接</text>
+                            <text class="spec-val">点 + 时 WebGL 通过 uO 在 140ms 内淡出，永不切回 DOM 文字；遮罩连续插值 blur(0 → 12px)。</text>
+                        </view>
+                    </view>
+
+                    <view class="specimen-row">
+                        <view class="specimen-tile tile-cyan">
+                            <text class="tile-big">Aa</text>
+                            <text class="tile-sub">Blur 12px 散焦测试</text>
+                        </view>
+                        <view class="specimen-tile tile-amber">
+                            <text class="tile-big">60</text>
+                            <text class="tile-sub">FPS 同层渲染</text>
+                        </view>
+                    </view>
+
+                    <view class="backdrop-swatch swatch-emerald">
+                        <text class="swatch-title">密集文字穿透检验区</text>
+                        <text class="swatch-body">
+                            滚动让这段高对比文字停在底栏背后，再反复点击右下角 + 按钮，可验证 Backdrop Root 零露字、无首帧双曝光鬼影且收起后 100% 复原。
+                        </text>
+                    </view>
+                </view>
+            </scroll-view>
+        </view>
+
+        <!-- Pane 4: Integration Guide -->
+        <view
+            id="shell-pane-guide"
+            class="tab-shell-pane {{activeTab === 'guide' ? 'is-active' : 'is-hidden'}}"
+            aria-hidden="{{activeTab !== 'guide'}}"
+        >
+            <scroll-view
+                scroll-y
+                enhanced
+                show-scrollbar="{{false}}"
+                class="pane-scroll"
+            >
+                <view
+                    class="pane-inner"
+                    style="padding-top:{{topInset + 18}}px"
+                >
+                    <view class="section-head">
+                        <text class="section-eyebrow">INTEGRATION</text>
+                        <text class="section-title">3 步接入你的小程序</text>
+                        <text class="section-desc">所有业务逻辑已剥离，复制 components/liquid-dock 与 styles/tokens.wxss 即可复用。</text>
+                    </view>
+
+                    <view class="panel-card">
+                        <view class="step-item">
+                            <text class="step-num">01</text>
+                            <view class="step-body">
+                                <text class="step-title">配置 Tab 与快捷浮层</text>
+                                <text class="step-desc">编辑 src/config/dock.ts，声明 2–5 个 Tab（内置 8 套矢量图标，也支持 registerLiquidIcon 自定义 Canvas 路径）。</text>
+                            </view>
+                        </view>
+                        <view class="step-item">
+                            <text class="step-num">02</text>
+                            <view class="step-body">
+                                <text class="step-title">挂载单壳页与 shell.wxs</text>
+                                <text class="step-desc">在根页监听 dockrect / inert / change / action 事件，由 WXS 在视图层首帧切换内容容器，零 wx.switchTab 白屏。</text>
+                            </view>
+                        </view>
+                        <view class="step-item">
+                            <text class="step-num">03</text>
+                            <view class="step-body">
+                                <text class="step-title">浏览器光学实验室微调</text>
+                                <text class="step-desc">直接打开 playground/ 下的 HTML 文件，逐帧调节折射率、色散、弹簧阻尼与散焦曲线后再同步参数。</text>
+                            </view>
+                        </view>
+                    </view>
+
+                    <view class="backdrop-swatch swatch-ocean">
+                        <text class="swatch-title">微信真机防坑守卫已内置</text>
+                        <text class="swatch-body">
+                            tests/dock-invariants.test.ts 自动守护：禁止 .tab-set-inert 声明 opacity、禁止胶囊双层 backdrop-filter、禁止组件 WXSS 裸标签选择器。
+                        </text>
+                    </view>
+                </view>
+            </scroll-view>
+        </view>
+    </view>
+
+    <!-- Floating Liquid Glass Toast -->
+    <view
+        wx:if="{{toastText}}"
+        class="dock-toast {{toastClosing ? 'is-closing' : ''}}"
+        style="top:{{toastTop}}px"
+        aria-role="status"
+        aria-live="polite"
+    >
+        <view
+            class="dock-toast-dot"
+            aria-hidden="true"
+        />
+        <!-- prettier-ignore -->
+        <text class="dock-toast-text">{{toastText}}</text>
+    </view>
+
+    <!-- Reusable Liquid Dock -->
+    <view
+        class="tab-shell-dock"
+        bindtouchstart="{{shellWxs.dockStart}}"
+        bindtouchmove="{{shellWxs.dockMove}}"
+        bindtouchend="{{shellWxs.dockEnd}}"
+        bindtouchcancel="{{shellWxs.dockCancel}}"
+    >
+        <liquid-dock
+            id="app-liquid-dock"
+            tabs="{{tabs}}"
+            active-tab="{{activeTab}}"
+            show-action="{{showAction}}"
+            quick-menu="{{quickMenu}}"
+            appearance-classes="{{appearanceClasses}}"
+            accent-light="{{accentLight}}"
+            accent-dark="{{accentDark}}"
+            shell-mode="{{true}}"
+            bind:change="onTabBarChange"
+            bind:action="onDockAction"
+            bind:dockrect="onDockRect"
+            bind:inert="onDockInert"
+        />
+    </view>
+</view>

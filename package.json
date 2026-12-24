@@ -1,0 +1,41 @@
+{
+    "name": "weapp-liquid-dock",
+    "version": "1.0.0",
+    "description": "iOS 26 Liquid Glass floating TabBar, Metaball '+' bridge, and continuous optical defocus quick menu template for WeChat Mini Programs.",
+    "type": "module",
+    "license": "MIT",
+    "keywords": [
+        "wechat-miniprogram",
+        "weapp",
+        "liquid-glass",
+        "ios26",
+        "tabbar",
+        "webgl",
+        "glsl",
+        "metaball",
+        "spring-physics",
+        "wxs",
+        "template"
+    ],
+    "scripts": {
+        "dev": "node scripts/build.mjs --watch",
+        "build": "node scripts/build.mjs",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "verify": "pnpm typecheck && pnpm test && pnpm build"
+    },
+    "devDependencies": {
+        "@types/node": "^22.15.0",
+        "esbuild": "^0.25.0",
+        "miniprogram-api-typings": "^5.2.3",
+        "typescript": "^5.8.2",
+        "vitest": "^3.1.1"
+    },
+    "pnpm": {
+        "onlyBuiltDependencies": ["esbuild"]
+    },
+    "engines": {
+        "node": ">=20.0.0"
+    }
+}
