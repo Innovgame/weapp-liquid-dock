@@ -17,13 +17,23 @@
         "wxs",
         "template"
     ],
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/Innovgame/weapp-liquid-dock.git"
+    },
+    "homepage": "https://innovgame.github.io/weapp-liquid-dock/",
+    "bugs": {
+        "url": "https://github.com/Innovgame/weapp-liquid-dock/issues"
+    },
     "scripts": {
         "dev": "node scripts/build.mjs --watch",
         "build": "node scripts/build.mjs",
+        "check:dist": "node scripts/check-dist.mjs",
+        "pack:release": "node scripts/pack-release.mjs",
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
         "test:watch": "vitest",
-        "verify": "pnpm typecheck && pnpm test && pnpm build"
+        "verify": "pnpm typecheck && pnpm test && pnpm build && pnpm check:dist"
     },
     "devDependencies": {
         "@types/node": "^22.15.0",

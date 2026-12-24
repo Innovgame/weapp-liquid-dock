@@ -1,0 +1,27 @@
+name: Feature Request
+description: Propose a new Liquid Glass capability, icon, or Mini Program template improvement
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Use Case / Motivation
+      description: What Mini Program scenario would this improve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design / API
+      description: Describe desired props, shader uniforms, or template behavior.
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Platform Considerations
+      options:
+        - label: Compatible with WeChat style:v2 component WXSS rules (no bare tag selectors)
+        - label: Preserves zero idle rAF when settled
+        - label: Includes graceful DOM/reduced-motion fallback

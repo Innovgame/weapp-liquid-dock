@@ -1,0 +1,46 @@
+name: Bug Report
+description: Report a rendering glitch, physics bug, or WeChat runtime issue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly (e.g., frame drop, double ring, Backdrop Root flash, build error).
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: WeChat DevTools version, Base Library version, iOS/Android model (if real device), Node/pnpm version.
+      placeholder: "WeChat DevTools 1.06.x / Base Library 3.7.x / iPhone 16 Pro iOS 18.x"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Theme & Material Mode
+      options:
+        - Light + Liquid Glass (WebGL)
+        - Dark + Liquid Glass (WebGL)
+        - Light + Solid Fallback
+        - Dark + Solid Fallback
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open pages/index
+        2. Drag droplet towards '+' orb
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots / Screen Recording (Optional)
+      description: 2x zoomed crops or frame recordings help diagnose pixel-level shader issues quickly.

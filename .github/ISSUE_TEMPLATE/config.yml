@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Interactive Optical Playground
+    url: https://innovgame.github.io/weapp-liquid-dock/
+    about: Test the WebGL shader and continuous defocus animations directly in your browser.
+  - name: Architecture & WeChat Pitfalls Guide
+    url: https://github.com/Innovgame/weapp-liquid-dock/blob/main/docs/architecture.md
+    about: Read technical notes on WebKit Backdrop Root, same-layer Canvas, and spring physics.
